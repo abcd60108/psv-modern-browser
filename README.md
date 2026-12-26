@@ -152,3 +152,18 @@ English: Requires VitaSDK. Install the vdpm packages, initialise submodules, run
 - Default zoom 100% with phone layouts, fitting 960x544 better. Old saved settings may override; set Zoom back to 100% in the Start menu.
 - Main menu and Settings are multilingual: Traditional Chinese (default) / Simplified Chinese / English / Japanese. Switch with the first Settings row, "Language"; saved in `ux0:data/VitaSurf/language`. A few strings (e.g. the Widevine download row) remain English.
 - v2 is not yet tested on a real PSV; not every website is guaranteed, DRM video does not play.
+
+## v3 更新（繁體中文）
+- 修 Google 驗證碼白畫面：`visibility:hidden` 的 iframe 以前不建立載入描述，reCAPTCHA 挑戰框先隱藏後顯示時就成了永遠空白的白框；v3 讓隱藏 iframe 也載入，顯示時有內容可點。
+- 主選單／設定多語言、Bing 搜尋維持 v2（主選單繁體中文已在 PSV 確認）。
+- v3 尚未在真實 PSV 實測 Google 驗證；驗證能否完成要真機確認，不能保證。全部網站不能保證，DRM 影片不播。
+
+## v3 更新（简体中文）
+- 修 Google 验证码白画面：`visibility:hidden` 的 iframe 以前不建立加载描述，reCAPTCHA 挑战框先隐藏后显示时就成了永远空白的白框；v3 让隐藏 iframe 也加载，显示时有内容可点。
+- 主菜单／设置多语言、Bing 搜索维持 v2（主菜单繁体中文已在 PSV 确认）。
+- v3 尚未在真实 PSV 实测 Google 验证；验证能否完成要真机确认，不能保证。全部网站不能保证，DRM 视频不播。
+
+## v3 update (English)
+- Fixes the Google captcha white screen: `visibility:hidden` iframes got no load descriptor, so reCAPTCHA's challenge frame, hidden first and shown later, stayed a blank white box that never loaded. v3 loads hidden iframes so the challenge has content when shown.
+- Multilingual menus/settings and Bing search from v2 are unchanged (Traditional Chinese main menu confirmed on a real PSV).
+- v3 Google verification is not yet tested on a real PSV; completion is not guaranteed. Not all websites are guaranteed; DRM video does not play.

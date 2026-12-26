@@ -1,3 +1,30 @@
+# VitaSurf MuseMod v3
+
+Asset: `VitaSurf-MuseMod-v3.vpk`
+Size: 21986577 bytes (21.0 MiB)
+SHA-256: abb5d8d6197399254e7424937555b4a95c96028ea6ed752c15ccd5f446c72b0e
+
+## 繁體中文
+- 修 Google 驗證碼白畫面：隱藏 iframe 以前不載入，reCAPTCHA 挑戰框顯示時是空白白框；v3 讓它載入，顯示時有內容可點。
+- 主選單／設定多語言（繁體預設）、Bing 搜尋維持 v2。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝，覆蓋 v2 保留資料。
+- 限制：v3 尚未在真實 PSV 實測 Google 驗證，能否完成要真機確認；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- 修 Google 验证码白画面：隐藏 iframe 以前不加载，reCAPTCHA 挑战框显示时是空白白框；v3 让它加载，显示时有内容可点。
+- 主菜单／设置多语言（繁体默认）、Bing 搜索维持 v2。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装，覆盖 v2 保留数据。
+- 限制：v3 尚未在真实 PSV 实测 Google 验证，能否完成要真机确认；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- Fixes the Google captcha white screen: hidden iframes never loaded, so reCAPTCHA's challenge frame was a blank white box when shown; v3 loads it so it has tappable content.
+- Multilingual menus/settings (Traditional Chinese default) and Bing search unchanged from v2.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install over v2 keeping data.
+- Limits: v3 Google verification not yet tested on a real PSV; completion not guaranteed. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
 # VitaSurf MuseMod v2
 
 Repo: https://github.com/abcd60108/psv-modern-browser
