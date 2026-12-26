@@ -1,8 +1,13 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index ac44e23..e1151c4 100644
+index ac44e23..3fe653e 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -25,7 +25,7 @@ project(VitaSurf VERSION 0.1.0 LANGUAGES C CXX)
+@@ -21,11 +21,11 @@ if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
+     endif()
+ endif()
+ 
+-project(VitaSurf VERSION 0.1.0 LANGUAGES C CXX)
++project(VitaSurf VERSION 0.2.0 LANGUAGES C CXX)
  
  include("${VITASDK}/share/vita.cmake" REQUIRED)
  
@@ -22,10 +27,10 @@ index ac44e23..e1151c4 100644
      FILE resources/anim-light.html                resources/anim-light.html
      FILE resources/anim-heavy.html                resources/anim-heavy.html
 diff --git a/resources/Choices b/resources/Choices
-index 7837bee..d85c566 100644
+index 7837bee..78770a5 100644
 --- a/resources/Choices
 +++ b/resources/Choices
-@@ -4,6 +4,8 @@
+@@ -4,10 +4,15 @@
  
  # Home page: a bundled local page, loaded through the file fetcher.
  homepage_url:file:///resources/vitasurf.html
@@ -34,13 +39,20 @@ index 7837bee..d85c566 100644
  
  # Screen geometry
  window_width:960
+ window_height:544
++# MuseMod v2: pages fit 960x544 at 100% zoom, phone layouts on.
++scale:100
++device_scale:150
+ 
+ # Memory is the main constraint: every cache has a bound.
+ # 24 MB: NetSurf gives a quarter of this to decoded images, and at 4 MB
 diff --git a/resources/home-en.html b/resources/home-en.html
 new file mode 100644
-index 0000000..a795a60
+index 0000000..f226719
 --- /dev/null
 +++ b/resources/home-en.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV Modern Browser · VitaSurf MuseMod v1</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV Modern Browser · VitaSurf MuseMod v2</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -55,20 +67,20 @@ index 0000000..a795a60
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV Modern Browser</h1><p class="sub">VitaSurf MuseMod v1 · Modified build</p><p class="tag">Web pages · Web player · Multilingual</p></div>
-+<div class="main"><div class="search"><form action="https://www.google.com/search" method="get"><input type="text" name="q" placeholder="Search keywords"> <input type="submit" value="Search"></form><p class="hint">Press Triangle for an address, or search here</p></div>
-+<div><a class="card" href="https://www.google.com/"><b>Google Search</b><span>Search the web</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>Video site</span></a><a class="card" href="https://en.m.wikipedia.org/wiki/PlayStation_Vita"><b>Wikipedia</b><span>Look it up</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS test</span></a></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV Modern Browser</h1><p class="sub">VitaSurf MuseMod v2 · Modified build</p><p class="tag">Web pages · Web player · Multilingual</p></div>
++<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="en"><input type="text" name="q" placeholder="Search keywords"> <input type="submit" value="Search"></form><p class="hint">Press Triangle for an address, or search here</p></div>
++<div><a class="card" href="https://www.bing.com/"><b>Bing Search</b><span>Search without verification</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>May ask to verify</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>Video site</span></a><a class="card" href="https://en.m.wikipedia.org/wiki/PlayStation_Vita"><b>Wikipedia</b><span>Look it up</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS test</span></a></div>
 +<div class="box"><h2>Complete features</h2><ul><li>Address and search: Triangle to enter, Square to reload, L/R back/forward</li><li>Bookmarks, history, downloads, settings, zoom: press Start for the menu</li><li>Touch: tap, drag to scroll, pinch to zoom; D-pad moves focus</li><li>Modern web: JavaScript, WebAssembly, CSS, images, forms, cookies</li></ul></div>
 +<div class="box"><h2>Web player test</h2><p>Press play to test MP4. MP4/MP3/AAC/WAV and WebM/Ogg as supported upstream. DRM video does not play.</p><video controls preload="none" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video></div>
-+<p class="note">As many websites as possible; not every site is guaranteed. Large sites may be slow, fail to finish, or crash. Alpha build, not yet tested on your PSV. Language choice is not saved; opens in Traditional Chinese. Based on VitaSurf / NetSurf, GPL-2.0.</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
++<div class="box"><h2>Google verification</h2><ul><li>On a verification page: let it finish loading, then tap the checkbox; if the box is empty, wait a few seconds or press Square to reload</li><li>Text too large and cut off: pinch to zoom out, or set Start menu Zoom back to 100%</li><li>Turn on Phone layouts in Settings; try Ask for mobile sites for a layout that fits the screen</li><li>Verification may not complete: this engine may not finish Google verification; use Bing search above, no verification needed</li></ul></div><p class="note">As many websites as possible; not every site is guaranteed. Large sites may be slow, fail to finish, or crash. Alpha build, v2 not yet tested on your PSV. Language choice is not saved; opens in Traditional Chinese. Based on VitaSurf / NetSurf, GPL-2.0.</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
 \ No newline at end of file
 diff --git a/resources/home-ja.html b/resources/home-ja.html
 new file mode 100644
-index 0000000..d7146e6
+index 0000000..663223b
 --- /dev/null
 +++ b/resources/home-ja.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV モダンブラウザ · VitaSurf MuseMod v1</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV モダンブラウザ · VitaSurf MuseMod v2</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -83,20 +95,20 @@ index 0000000..d7146e6
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV モダンブラウザ</h1><p class="sub">VitaSurf MuseMod v1 · 改版</p><p class="tag">ウェブページ · ウェブプレーヤー · 多言語</p></div>
-+<div class="main"><div class="search"><form action="https://www.google.com/search" method="get"><input type="text" name="q" placeholder="検索キーワード"> <input type="submit" value="検索"></form><p class="hint">アドレスは △、ここでは検索できます</p></div>
-+<div><a class="card" href="https://www.google.com/"><b>Google 検索</b><span>ウェブ検索</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>動画サイト</span></a><a class="card" href="https://ja.m.wikipedia.org/wiki/PlayStation_Vita"><b>ウィキペディア</b><span>調べる</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS テスト</span></a></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV モダンブラウザ</h1><p class="sub">VitaSurf MuseMod v2 · 改版</p><p class="tag">ウェブページ · ウェブプレーヤー · 多言語</p></div>
++<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="ja"><input type="text" name="q" placeholder="検索キーワード"> <input type="submit" value="検索"></form><p class="hint">アドレスは △、ここでは検索できます</p></div>
++<div><a class="card" href="https://www.bing.com/"><b>Bing 検索</b><span>認証なしで検索</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>認証が出る場合あり</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>動画サイト</span></a><a class="card" href="https://ja.m.wikipedia.org/wiki/PlayStation_Vita"><b>ウィキペディア</b><span>調べる</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS テスト</span></a></div>
 +<div class="box"><h2>完整な機能</h2><ul><li>アドレスと検索：△ 入力、□ 再読み込み、L/R 戻る／進む</li><li>ブックマーク、履歴、ダウンロード、設定、ズーム：Start メニュー</li><li>タッチ：タップ、ドラッグ、ピンチズーム；方向キーでフォーカス</li><li>モダンウェブ：JavaScript、WebAssembly、CSS、画像、フォーム、Cookie</li></ul></div>
 +<div class="box"><h2>ウェブプレーヤーテスト</h2><p>再生ボタンで MP4 をテスト。MP4／MP3／AAC／WAV、WebM／Ogg（上流対応範囲）。DRM 動画は再生できません。</p><video controls preload="none" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video></div>
-+<p class="note">できるだけ多くのサイトに対応しますが、全サイト保証ではありません。大きなサイトは遅い・読み込み切れない・落ちる場合があります。Alpha 版、あなたの PSV では未テスト。言語選択は保存されず、繁體中文で開きます。VitaSurf / NetSurf ベース、GPL-2.0。</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
++<div class="box"><h2>Google 認証</h2><ul><li>認証ページ：読み込み終わってからチェックボックスをタップ；空なら数秒待つか □ で再読み込み</li><li>文字が大きく切れる：ピンチで縮小、または Start メニュー Zoom を 100% に戻す</li><li>Settings で Phone layouts をオン；Ask for mobile sites も試すと画面に合いやすい</li><li>認証を完了できない場合があります：このエンジンでは Google 認証が終わらないことがあります；検索は上の Bing を使ってください</li></ul></div><p class="note">できるだけ多くのサイトに対応しますが、全サイト保証ではありません。大きなサイトは遅い・読み込み切れない・落ちる場合があります。Alpha 版、v2 はあなたの PSV では未テスト。言語選択は保存されず、繁體中文で開きます。VitaSurf / NetSurf ベース、GPL-2.0。</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
 \ No newline at end of file
 diff --git a/resources/home-zh-cn.html b/resources/home-zh-cn.html
 new file mode 100644
-index 0000000..38282be
+index 0000000..74c61e8
 --- /dev/null
 +++ b/resources/home-zh-cn.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 现代浏览器 · VitaSurf MuseMod v1</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 现代浏览器 · VitaSurf MuseMod v2</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -111,15 +123,15 @@ index 0000000..38282be
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 现代浏览器</h1><p class="sub">VitaSurf MuseMod v1 · 自制改版</p><p class="tag">支持网页 · 网页播放器 · 多语言</p></div>
-+<div class="main"><div class="search"><form action="https://www.google.com/search" method="get"><input type="text" name="q" placeholder="搜索关键词"> <input type="submit" value="搜索"></form><p class="hint">输入网址请按 △，或在这里搜索</p></div>
-+<div><a class="card" href="https://www.google.com/"><b>Google 搜索</b><span>搜索网页</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>视频网站</span></a><a class="card" href="https://zh.m.wikipedia.org/wiki/PlayStation_Vita"><b>中文维基百科</b><span>查资料</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS 测试</span></a></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 现代浏览器</h1><p class="sub">VitaSurf MuseMod v2 · 自制改版</p><p class="tag">支持网页 · 网页播放器 · 多语言</p></div>
++<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="zh-CN"><input type="text" name="q" placeholder="搜索关键词"> <input type="submit" value="搜索"></form><p class="hint">输入网址请按 △，或在这里搜索</p></div>
++<div><a class="card" href="https://www.bing.com/"><b>Bing 搜索</b><span>搜索网页（不用验证）</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>可能要验证</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>视频网站</span></a><a class="card" href="https://zh.m.wikipedia.org/wiki/PlayStation_Vita"><b>中文维基百科</b><span>查资料</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS 测试</span></a></div>
 +<div class="box"><h2>完整功能</h2><ul><li>网址与搜索：△ 输入、□ 刷新、L/R 上一页／下一页</li><li>书签、历史、下载、设置、缩放：按 Start 开菜单</li><li>触控：点按、拖动滚动、双指缩放；方向键移动焦点</li><li>现代网页：JavaScript、WebAssembly、CSS、图片、表单、Cookie</li></ul></div>
 +<div class="box"><h2>网页播放器测试</h2><p>点播放键测试 MP4。支持 MP4／MP3／AAC／WAV、WebM／Ogg（依上游）。DRM 视频不播。</p><video controls preload="none" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video></div>
-+<p class="note">全部网页尽量支持，不能保证全部网站；大网站可能慢、载不完或死机。Alpha 版，尚未在你的 PSV 实测。语言切换不会保存，打开默认繁体中文。基于 VitaSurf / NetSurf，GPL-2.0。</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
++<div class="box"><h2>Google 验证</h2><ul><li>出现验证页：等它载完，再点验证方框；方框空白先等几秒或按 □ 刷新</li><li>字太大被切掉：双指缩小，或 Start 菜单 Zoom 改回 100%</li><li>Settings 开 Phone layouts；Ask for mobile sites 可试开，版面较合屏幕</li><li>验证不一定能完成：这个引擎可能跑不完 Google 验证；搜索请用上面 Bing，不用验证</li></ul></div><p class="note">全部网页尽量支持，不能保证全部网站；大网站可能慢、载不完或死机。Alpha 版，v2 尚未在你的 PSV 实测。语言切换不会保存，打开默认繁体中文。基于 VitaSurf / NetSurf，GPL-2.0。</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
 \ No newline at end of file
 diff --git a/resources/vitasurf.html b/resources/vitasurf.html
-index e3649fe..67f7837 100644
+index e3649fe..0ee4663 100644
 --- a/resources/vitasurf.html
 +++ b/resources/vitasurf.html
 @@ -1,102 +1,21 @@
@@ -225,7 +237,7 @@ index e3649fe..67f7837 100644
 -empty file named verbose in that folder for a detailed log.</p>
 -</body>
 -</html>
-+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 現代瀏覽器 · VitaSurf MuseMod v1</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 現代瀏覽器 · VitaSurf MuseMod v2</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -240,10 +252,677 @@ index e3649fe..67f7837 100644
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 現代瀏覽器</h1><p class="sub">VitaSurf MuseMod v1 · 自製改版</p><p class="tag">支援網頁 · 網頁播放器 · 多語言</p></div>
-+<div class="main"><div class="search"><form action="https://www.google.com/search" method="get"><input type="text" name="q" placeholder="搜尋關鍵字"> <input type="submit" value="搜尋"></form><p class="hint">輸入網址請按 △，或在這裡搜尋</p></div>
-+<div><a class="card" href="https://www.google.com/"><b>Google 搜尋</b><span>搜尋網頁</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>影片網站</span></a><a class="card" href="https://zh.m.wikipedia.org/wiki/PlayStation_Vita"><b>中文維基百科</b><span>查資料</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS 測試</span></a></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 現代瀏覽器</h1><p class="sub">VitaSurf MuseMod v2 · 自製改版</p><p class="tag">支援網頁 · 網頁播放器 · 多語言</p></div>
++<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="zh-TW"><input type="text" name="q" placeholder="搜尋關鍵字"> <input type="submit" value="搜尋"></form><p class="hint">輸入網址請按 △，或在這裡搜尋</p></div>
++<div><a class="card" href="https://www.bing.com/"><b>Bing 搜尋</b><span>搜尋網頁（不用驗證）</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>可能要驗證</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>影片網站</span></a><a class="card" href="https://zh.m.wikipedia.org/wiki/PlayStation_Vita"><b>中文維基百科</b><span>查資料</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS 測試</span></a></div>
 +<div class="box"><h2>完整功能</h2><ul><li>網址與搜尋：△ 輸入、□ 重新整理、L/R 上一頁／下一頁</li><li>書籤、歷史、下載、設定、縮放：按 Start 開選單</li><li>觸控：點按、拖動捲動、雙指縮放；方向鍵移動焦點</li><li>現代網頁：JavaScript、WebAssembly、CSS、圖片、表單、Cookie</li></ul></div>
 +<div class="box"><h2>網頁播放器測試</h2><p>點播放鍵測試 MP4。支援 MP4／MP3／AAC／WAV、WebM／Ogg（依上游）。DRM 影片不播。</p><video controls preload="none" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video></div>
-+<p class="note">全部網頁盡量支援，不能保證全部網站；大網站可能慢、載不完或當機。Alpha 版，尚未在你的 PSV 實測。語言切換不會保存，開啟預設繁體中文。基於 VitaSurf / NetSurf，GPL-2.0。</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
++<div class="box"><h2>Google 驗證</h2><ul><li>出現驗證頁：等它載完，再點驗證方框；方框空白先等幾秒或按 □ 重新整理</li><li>字太大被切掉：雙指縮小，或 Start 選單 Zoom 改回 100%</li><li>Settings 開 Phone layouts；Ask for mobile sites 可試開，版面較合螢幕</li><li>驗證不一定能完成：這個引擎可能跑不完 Google 驗證；搜尋請用上面 Bing，不用驗證</li></ul></div><p class="note">全部網頁盡量支援，不能保證全部網站；大網站可能慢、載不完或當機。Alpha 版，v2 尚未在你的 PSV 實測。語言切換不會保存，開啟預設繁體中文。基於 VitaSurf / NetSurf，GPL-2.0。</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
 \ No newline at end of file
+diff --git a/vita/input/vita_i18n.h b/vita/input/vita_i18n.h
+new file mode 100644
+index 0000000..b6a96e2
+--- /dev/null
++++ b/vita/input/vita_i18n.h
+@@ -0,0 +1,218 @@
++/* MuseMod v2: menu/settings language. Default Traditional Chinese;
++ * choice saved in ux0:data/VitaSurf/language. UI text is drawn by
++ * fbtk/font_freetype, which falls back to the system ScePvf fonts
++ * for Chinese/Japanese (vita_sysfont.c). GPL-2.0. */
++#ifndef VITA_I18N_H
++#define VITA_I18N_H
++#include <stdio.h>
++#include <string.h>
++enum vita_lang { VITA_LANG_ZH_TW, VITA_LANG_ZH_CN, VITA_LANG_EN, VITA_LANG_JA, VITA_LANG_COUNT };
++enum vita_str {
++	VS_BOOKMARKS,
++	VS_BOOKMARK_NOT,
++	VS_REMOVE_BOOKMARK,
++	VS_BOOKMARK_THIS,
++	VS_HISTORY,
++	VS_VIDEO_FULL,
++	VS_SAVE_IMAGE,
++	VS_SAVE_IMAGE_NONE,
++	VS_SET_HOME,
++	VS_RESET_HOME,
++	VS_DOWNLOADS,
++	VS_FILES,
++	VS_VIDEOS,
++	VS_HOME,
++	VS_WIFI,
++	VS_FIND,
++	VS_ZOOM,
++	VS_SETTINGS,
++	VS_TOOLS,
++	VS_BACK,
++	VS_WINDOWS,
++	VS_NEW_WINDOW,
++	VS_CLOSE_WINDOW,
++	VS_LOGINS,
++	VS_BUTTONS_BACK,
++	VS_BUTTONS_PAGE,
++	VS_PRIVATE,
++	VS_END_PRIVATE,
++	VS_USE_N,
++	VS_PREVIOUS,
++	VS_NEXT,
++	VS_ZOOM_IN,
++	VS_ZOOM_OUT,
++	VS_ZOOM_RESET,
++	VS_CLEAR_COOKIES,
++	VS_SITE_TEST,
++	VS_SITE_TEST_STOP,
++	VS_SITE_TEST_CARRY,
++	VS_LOG,
++	VS_DUMP_LAYOUT,
++	VS_QUIT,
++	VS_CLOSE_MENU,
++	VS_PRIVATE_HEADING,
++	VS_NOTHING_HERE,
++	VS_PAGE_OF,
++	VS_CHOOSE,
++	VS_CHOOSE_PAGE,
++	VS_TYPE_ELSE,
++	VS_WINDOW_NO_PAGE,
++	VS_START_GUIDE,
++	VS_CAT_PAGES,
++	VS_CAT_NETWORK,
++	VS_CAT_MEDIA,
++	VS_CAT_LOG,
++	VS_LANGUAGE,
++	VS_ON,
++	VS_OFF,
++	VS_BACK_MENU,
++	VS_SETTINGS_HEAD,
++	VS_NEXT_START,
++	VS_WHEN_NOW,
++	VS_WHEN_NEW,
++	VS_WHEN_RELOAD,
++	VS_WHEN_CONN,
++	VS_WHEN_LOAD,
++	VS_WHEN_RESTART,
++	VS_HELP_FOOTER,
++	VS_LANG_ABOUT,
++	VS_ZOOM_HEAD,
++	VS_WINDOWS_HEAD,
++	VS_COUNT
++};
++static const char *const vita_str_table[VS_COUNT][VITA_LANG_COUNT] = {
++	[VS_BOOKMARKS] = { "書籤", "书签", "Bookmarks", "ブックマーク" },
++	[VS_BOOKMARK_NOT] = { "加入書籤（不是這一頁）", "加入书签（不是这一页）", "Bookmark page (not this one)", "ブックマーク（このページではない）" },
++	[VS_REMOVE_BOOKMARK] = { "移除書籤", "移除书签", "Remove bookmark", "ブックマークを削除" },
++	[VS_BOOKMARK_THIS] = { "加入書籤", "加入书签", "Bookmark this page", "このページをブックマーク" },
++	[VS_HISTORY] = { "歷史紀錄", "历史记录", "History", "履歴" },
++	[VS_VIDEO_FULL] = { "影片全螢幕", "视频全屏", "Video full screen", "動画フルスクリーン" },
++	[VS_SAVE_IMAGE] = { "儲存圖片", "保存图片", "Save image", "画像を保存" },
++	[VS_SAVE_IMAGE_NONE] = { "儲存圖片（未選）", "保存图片（未选）", "Save image (none chosen)", "画像を保存（未選択）" },
++	[VS_SET_HOME] = { "設為首頁", "设为首页", "Set as home page", "ホームページに設定" },
++	[VS_RESET_HOME] = { "重設首頁", "重设首页", "Reset home page", "ホームページをリセット" },
++	[VS_DOWNLOADS] = { "下載", "下载", "Downloads", "ダウンロード" },
++	[VS_FILES] = { "檔案", "文件", "Files", "ファイル" },
++	[VS_VIDEOS] = { "影片", "视频", "Videos", "動画" },
++	[VS_HOME] = { "首頁", "首页", "Home page", "ホーム" },
++	[VS_WIFI] = { "登入 Wi-Fi", "登录 Wi-Fi", "Sign in to Wi-Fi", "Wi-Fiにサインイン" },
++	[VS_FIND] = { "在頁面尋找", "在页面查找", "Find in page", "ページ内検索" },
++	[VS_ZOOM] = { "縮放：%d%%", "缩放：%d%%", "Zoom: %d%%", "ズーム：%d%%" },
++	[VS_SETTINGS] = { "設定", "设置", "Settings", "設定" },
++	[VS_TOOLS] = { "工具", "工具", "Tools", "ツール" },
++	[VS_BACK] = { "返回", "返回", "Back", "戻る" },
++	[VS_WINDOWS] = { "視窗（%d）", "窗口（%d）", "Windows (%d)", "ウィンドウ（%d）" },
++	[VS_NEW_WINDOW] = { "新視窗", "新窗口", "New window", "新しいウィンドウ" },
++	[VS_CLOSE_WINDOW] = { "關閉這個", "关闭这个", "Close this one", "これを閉じる" },
++	[VS_LOGINS] = { "已儲存登入", "已保存登录", "Saved logins", "保存済みログイン" },
++	[VS_BUTTONS_BACK] = { "按鍵收回", "按键收回", "Take the buttons back", "ボタンを戻す" },
++	[VS_BUTTONS_PAGE] = { "按鍵給頁面", "按键给页面", "Buttons to the page", "ボタンをページへ" },
++	[VS_PRIVATE] = { "私人瀏覽", "私人浏览", "Private", "プライベート" },
++	[VS_END_PRIVATE] = { "結束私人瀏覽", "结束私人浏览", "End private", "プライベートを終了" },
++	[VS_USE_N] = { "使用 %d", "使用 %d", "Use %d", "%d 件使う" },
++	[VS_PREVIOUS] = { "上一頁（L）", "上一页（L）", "Previous (L)", "前へ（L）" },
++	[VS_NEXT] = { "下一頁（R）", "下一页（R）", "Next (R)", "次へ（R）" },
++	[VS_ZOOM_IN] = { "放大（目前 %d%%）", "放大（现在 %d%%）", "Zoom in (now %d%%)", "拡大（現在 %d%%）" },
++	[VS_ZOOM_OUT] = { "縮小（目前 %d%%）", "缩小（现在 %d%%）", "Zoom out (now %d%%)", "縮小（現在 %d%%）" },
++	[VS_ZOOM_RESET] = { "縮放重設 100%%", "缩放重设 100%%", "Reset zoom to 100%%", "ズームを100%%に戻す" },
++	[VS_CLEAR_COOKIES] = { "清除此網站 Cookie", "清除此网站 Cookie", "Clear this site's cookies", "このサイトのCookieを消去" },
++	[VS_SITE_TEST] = { "網站測試", "网站测试", "Site test", "サイトテスト" },
++	[VS_SITE_TEST_STOP] = { "網站測試：停止（%d / %d）", "网站测试：停止（%d / %d）", "Site test: stop (%d of %d)", "サイトテスト：停止（%d / %d）" },
++	[VS_SITE_TEST_CARRY] = { "網站測試：當機後繼續", "网站测试：死机后继续", "Site test: carry on after the crash", "サイトテスト：クラッシュ後続行" },
++	[VS_LOG] = { "記錄", "日志", "Log", "ログ" },
++	[VS_DUMP_LAYOUT] = { "頁面版面寫入記錄", "页面版面写入日志", "Page layout to log", "ページレイアウトをログへ" },
++	[VS_QUIT] = { "結束 VitaSurf", "退出 VitaSurf", "Quit VitaSurf", "VitaSurfを終了" },
++	[VS_CLOSE_MENU] = { "關閉選單", "关闭菜单", "Close menu", "メニューを閉じる" },
++	[VS_PRIVATE_HEADING] = { "VitaSurf 私人瀏覽", "VitaSurf 私人浏览", "VitaSurf, private browsing", "VitaSurf プライベート" },
++	[VS_NOTHING_HERE] = { "%s：還沒有內容", "%s：还没有内容", "%s: nothing here yet", "%s：まだ何もありません" },
++	[VS_PAGE_OF] = { "，第 %d / %d 頁", "，第 %d / %d 页", ", page %d of %d", "、%d / %d ページ" },
++	[VS_CHOOSE] = { "選擇", "选择", "Choose", "選択" },
++	[VS_CHOOSE_PAGE] = { "選擇，第 %d / %d 頁", "选择，第 %d / %d 页", "Choose, page %d of %d", "選択、%d / %d ページ" },
++	[VS_TYPE_ELSE] = { "輸入其他", "输入其他", "Type something else", "その他を入力" },
++	[VS_WINDOW_NO_PAGE] = { "還沒有頁面的視窗", "还没有页面的窗口", "A window with no page yet", "ページのないウィンドウ" },
++	[VS_START_GUIDE] = { "VitaSurf 開始指南", "VitaSurf 开始指南", "VitaSurf start guide", "VitaSurf スタートガイド" },
++	[VS_CAT_PAGES] = { "頁面", "页面", "Pages", "ページ" },
++	[VS_CAT_NETWORK] = { "網路", "网络", "Network", "ネットワーク" },
++	[VS_CAT_MEDIA] = { "圖片與影片", "图片与视频", "Images and video", "画像と動画" },
++	[VS_CAT_LOG] = { "記錄", "日志", "Log", "ログ" },
++	[VS_LANGUAGE] = { "語言", "语言", "Language", "言語" },
++	[VS_ON] = { "開", "开", "on", "オン" },
++	[VS_OFF] = { "關", "关", "off", "オフ" },
++	[VS_BACK_MENU] = { "返回選單", "返回菜单", "Back to the menu", "メニューに戻る" },
++	[VS_SETTINGS_HEAD] = { "設定（左右：分類，%s：返回）", "设置（左右：分类，%s：返回）", "Settings   (Left/Right: category, %s: back)", "設定（左右：カテゴリ、%s：戻る）" },
++	[VS_NEXT_START] = { "%s：下次開啟%s（現在%s）", "%s：下次打开%s（现在%s）", "%s: %s at the next start (%s now)", "%s：次回起動時%s（現在%s）" },
++	[VS_WHEN_NOW] = { "立即生效。", "立即生效。", "Takes effect at once.", "すぐ有効になります。" },
++	[VS_WHEN_NEW] = { "新開頁面生效。", "新开页面生效。", "Takes effect on pages opened from now on.", "新しく開くページで有効になります。" },
++	[VS_WHEN_RELOAD] = { "之後的要求生效，重新整理看效果。", "之后的要求生效，刷新看效果。", "Takes effect on requests from now on; reload a page to see it.", "今後のリクエストで有効；再読み込みで確認。" },
++	[VS_WHEN_CONN] = { "之後的連線生效。", "之后的连接生效。", "Takes effect on connections made from now on.", "今後の接続で有効になります。" },
++	[VS_WHEN_LOAD] = { "下一個載完的頁面生效。", "下一个载完的页面生效。", "Takes effect on the next page that finishes loading.", "次に読み込み終わるページで有効。" },
++	[VS_WHEN_RESTART] = { "下次開啟 VitaSurf 生效。", "下次打开 VitaSurf 生效。", "Takes effect the next time VitaSurf starts.", "次回 VitaSurf 起動時に有効。" },
++	[VS_HELP_FOOTER] = { "左右或 L/R 切換分類。%s 改設定，%s 返回選單，Start 關閉。設定保存在 ux0:data/VitaSurf。", "左右或 L/R 切换分类。%s 改设置，%s 返回菜单，Start 关闭。设置保存在 ux0:data/VitaSurf。", "Left and Right, or L and R, change the category. %s changes a setting, %s goes back to the menu and Start closes it. Settings are kept in ux0:data/VitaSurf.", "左右または L/R でカテゴリ変更。%s で設定変更、%s でメニューに戻り、Start で閉じます。設定は ux0:data/VitaSurf に保存。" },
++	[VS_LANG_ABOUT] = { "選單和設定語言：繁體中文、简体中文、English、日本語。按一下切換，保存後重開一樣。", "菜单和设置语言：繁體中文、简体中文、English、日本語。按一下切换，保存后重开一样。", "Menu and settings language: Traditional Chinese, Simplified Chinese, English, Japanese. Press to switch; saved for next start.", "メニューと設定の言語：繁體中文、简体中文、English、日本語。押して切替、保存されます。" },
++	[VS_ZOOM_HEAD] = { "縮放", "缩放", "Zoom", "ズーム" },
++	[VS_WINDOWS_HEAD] = { "視窗", "窗口", "Windows", "ウィンドウ" },
++};
++static const char *const vita_setting_names[][VITA_LANG_COUNT] = {
++	{ "語言", "语言", "Language", "言語" },
++	{ "JavaScript", "JavaScript", "JavaScript", "JavaScript" },
++	{ "腳本機器碼", "脚本机器码", "Machine code for scripts", "スクリプトの機械語" },
++	{ "圖片", "图片", "Images", "画像" },
++	{ "深色模式", "深色模式", "Dark mode", "ダークモード" },
++	{ "動畫", "动画", "Animations", "アニメーション" },
++	{ "手機版面", "手机版面", "Phone layouts", "スマホレイアウト" },
++	{ "要求手機網站", "要求手机网站", "Ask for mobile sites", "モバイルサイトを要求" },
++	{ "儲存密碼與輸入", "保存密码与输入", "Save passwords and entries", "パスワードと入力を保存" },
++	{ "快取", "缓存", "Cache", "キャッシュ" },
++	{ "腳本執行時繼續載入", "脚本运行时继续载入", "Keep fetching while scripts run", "スクリプト中も読み込み続行" },
++	{ "大接收緩衝", "大接收缓冲", "Large receive buffers", "大きな受信バッファ" },
++	{ "網路獨立執行緒", "网络独立线程", "Network on its own thread", "ネットワーク専用スレッド" },
++	{ "GPU 畫影片", "GPU 画视频", "Draw video with the GPU", "GPUで動画描画" },
++	{ "其他核心解碼圖片", "其他核心解码图片", "Decode images on other cores", "他コアで画像デコード" },
++	{ "測試解密模組", "测试解密模块", "Test a content decryption module", "復号モジュールをテスト" },
++	{ "取得 Widevine 模組", "取得 Widevine 模块", "Get the Widevine module", "Widevineモジュールを取得" },
++	{ "詳細記錄", "详细日志", "Detailed log", "詳細ログ" },
++	{ "記錄每個要求", "记录每个要求", "Log every request", "全リクエストをログ" },
++	{ "頁面版面記錄", "页面版面日志", "Log each page's layout", "各ページのレイアウトをログ" },
++	{ "從檔案接收指令", "从文件接收指令", "Take commands from a file", "ファイルからコマンド受信" },
++	{ "擋廣告與追蹤", "挡广告与追踪", "Block ads and trackers", "広告とトラッカーをブロック" },
++};
++static const char *const vita_setting_abouts[][VITA_LANG_COUNT] = {
++	{ "選單和設定語言：繁體中文、简体中文、English、日本語。按一下切換，保存後重開一樣。", "菜单和设置语言：繁體中文、简体中文、English、日本語。按一下切换，保存后重开一样。", "Menu and settings language: Traditional Chinese, Simplified Chinese, English, Japanese. Press to switch; saved for next start.", "メニューと設定の言語：繁體中文、简体中文、English、日本語。押して切替、保存されます。" },
++	{ "執行頁面腳本，多數網站需要。", "执行页面脚本，多数网站需要。", "Run page scripts; most sites need them.", "ページのスクリプトを実行。多くのサイトに必要。" },
++	{ "實驗：把忙碌迴圈變 ARM 碼；出問題就關。", "实验：把忙碌循环变 ARM 码；出问题就关。", "Experiment: ARM code for busy loops; turn off if a page goes wrong.", "実験：忙しいループをARMコード化；問題があればオフ。" },
++	{ "載入圖片；關可省時間記憶體。", "载入图片；关可省时间内存。", "Fetch images; off saves time and memory.", "画像を読み込む；オフで時間とメモリ節約。" },
++	{ "要求網站深色主題，瀏覽器也變深。", "要求网站深色主题，浏览器也变深。", "Ask sites for dark theme; browser goes dark too.", "サイトにダークテーマを要求；ブラウザも暗く。" },
++	{ "畫動畫影格；關顯示結尾並減少動態。", "画动画影格；关显示结尾并减少动态。", "Draw animations; off shows end state, less motion.", "アニメーション描画；オフで終了状態、動き軽減。" },
++	{ "照手機排版：640 CSS 像素寬。關用 960。", "照手机排版：640 CSS 像素宽。关用 960。", "Phone layout: 640 CSS pixels wide. Off uses 960.", "スマホ配置：640 CSSピクセル幅。オフで960。" },
++	{ "送 Chrome Android UA，網站給手機版。", "送 Chrome Android UA，网站给手机版。", "Send Chrome for Android UA so sites send mobile versions.", "Chrome Android UAを送り、モバイル版を受け取る。" },
++	{ "保存登入與輸入，加密存在卡上。", "保存登录与输入，加密存在卡上。", "Save logins and entries, encrypted on the card.", "ログインと入力を暗号化してカードに保存。" },
++	{ "頁面圖片快取在記憶卡；關每次重載。", "页面图片缓存在记忆卡；关每次重载。", "Cache pages/images on card; off refetches.", "ページ/画像をカードにキャッシュ；オフで再取得。" },
++	{ "長腳本時資料繼續到。", "长脚本时数据继续到。", "Data keeps arriving during long scripts.", "長いスクリプト中もデータ受信続行。" },
++	{ "每連線 128 KB 緩衝，遠站較快。", "每连接 128 KB 缓冲，远站较快。", "128 KB receive buffer per connection.", "接続ごとに128 KB受信バッファ。" },
++	{ "網路在其他核心跑。", "网络在其他核心跑。", "Network runs on other cores.", "ネットワークを他コアで実行。" },
++	{ "GPU 畫影片；關用頁面執行緒複製。", "GPU 画视频；关用页面线程复制。", "GPU draws video; off copies on page thread.", "GPUで動画描画；オフでページスレッドがコピー。" },
++	{ "大圖在其他執行緒解碼。", "大图在其他线程解码。", "Large images decode on other threads.", "大きな画像を他スレッドでデコード。" },
++	{ "載入你放的 Widevine 模組測試一次。", "载入你放的 Widevine 模块测试一次。", "Test a Widevine module you placed, once.", "置いたWidevineモジュールを一度テスト。" },
++	{ "從 Google 下載 Widevine 模組。", "从 Google 下载 Widevine 模块。", "Download the Widevine module from Google.", "GoogleからWidevineモジュールをダウンロード。" },
++	{ "寫更多記錄，會變慢。", "写更多日志，会变慢。", "Write much more log; slows browser.", "ログを多く書く；遅くなります。" },
++	{ "每個要求一行記錄。", "每个要求一行日志。", "One log line per request.", "リクエストごとに1行ログ。" },
++	{ "每頁版面寫入記錄。", "每页版面写入日志。", "Write each page layout to log.", "各ページのレイアウトをログへ。" },
++	{ "測試用：從 PC 檔案下指令。", "测试用：从 PC 文件下指令。", "For testing: commands from a PC file.", "テスト用：PCファイルからコマンド。" },
++	{ "擋廣告分析機器人偵測主機，預設開。", "挡广告分析机器人侦测主机，默认开。", "Block ad/analytics/bot-detection hosts; on by default.", "広告/解析/ボット検出ホストをブロック；既定オン。" },
++};
++static const char *const vita_lang_names[VITA_LANG_COUNT] = { "繁體中文", "简体中文", "English", "日本語" };
++static const char *const vita_lang_codes[VITA_LANG_COUNT] = { "zh-TW", "zh-CN", "en", "ja" };
++/* Read each time: menu and settings are separate translation units,
++ * and a switch in Settings must show in the menu at once. */
++static int vita_lang(void) {
++	char buf[16] = ""; FILE *f = fopen("ux0:data/VitaSurf/language", "r");
++	int lang = VITA_LANG_ZH_TW;
++	if (f != NULL) { if (fgets(buf, sizeof buf, f) != NULL) { int i; for (i = 0; i < VITA_LANG_COUNT; i++) if (strncmp(buf, vita_lang_codes[i], strlen(vita_lang_codes[i])) == 0) lang = i; } fclose(f); }
++	return lang;
++}
++static void vita_lang_cycle(void) {
++	FILE *f = fopen("ux0:data/VitaSurf/language", "w");
++	if (f != NULL) { fprintf(f, "%s\n", vita_lang_codes[(vita_lang() + 1) % VITA_LANG_COUNT]); fclose(f); }
++}
++static const char *vita_tr(enum vita_str s) { return vita_str_table[s][vita_lang()]; }
++#endif
+diff --git a/vita/input/vita_input.c b/vita/input/vita_input.c
+index b536901..704b65c 100644
+--- a/vita/input/vita_input.c
++++ b/vita/input/vita_input.c
+@@ -111,7 +111,7 @@ void unmap_osk(void);
+ /* Upper bound on focusable elements considered per page. */
+ #define MAX_TARGETS      4096
+ 
+-#define SEARCH_URL "https://lite.duckduckgo.com/lite/?q="
++#define SEARCH_URL "https://www.bing.com/search?setlang=zh-TW&q=" /* MuseMod v2: Google/DDG sent this browser to verification/challenge pages; Bing returns results */
+ 
+ enum direction { DIR_UP, DIR_DOWN, DIR_LEFT, DIR_RIGHT };
+ 
+diff --git a/vita/input/vita_menu.c b/vita/input/vita_menu.c
+index 356cd9a..adbbe63 100644
+--- a/vita/input/vita_menu.c
++++ b/vita/input/vita_menu.c
+@@ -49,6 +49,7 @@
+ #include "vita_picker.h"
+ #include "vita_sitetest.h"
+ #include "vita_settings.h"
++#include "vita_i18n.h"
+ 
+ extern fbtk_widget_t *fbtk;
+ 
+@@ -1329,66 +1330,66 @@ static void item_label(enum item item, char *buf, size_t len)
+ 
+ 	switch (item) {
+ 	case ITEM_BOOKMARKS:
+-		snprintf(buf, len, "Bookmarks");
++		snprintf(buf, len, "%s", vita_tr(VS_BOOKMARKS));
+ 		break;
+ 	case ITEM_TOGGLE_BOOKMARK:
+ 		url = current_url();
+ 		if (url == NULL) {
+-			snprintf(buf, len, "Bookmark page (not this one)");
++			snprintf(buf, len, "%s", vita_tr(VS_BOOKMARK_NOT));
+ 		} else if (bookmark_find(url) >= 0) {
+-			snprintf(buf, len, "Remove bookmark");
++			snprintf(buf, len, "%s", vita_tr(VS_REMOVE_BOOKMARK));
+ 		} else {
+-			snprintf(buf, len, "Bookmark this page");
++			snprintf(buf, len, "%s", vita_tr(VS_BOOKMARK_THIS));
+ 		}
+ 		free(url);
+ 		break;
+ 	case ITEM_HISTORY:
+-		snprintf(buf, len, "History");
++		snprintf(buf, len, "%s", vita_tr(VS_HISTORY));
+ 		break;
+ 	case ITEM_VIDEO_FULL:
+-		snprintf(buf, len, "Video full screen");
++		snprintf(buf, len, "%s", vita_tr(VS_VIDEO_FULL));
+ 		break;
+ 	case ITEM_SAVE_IMAGE:
+ 		snprintf(buf, len, "%s", vita_input_image_chosen() ?
+-			 "Save image" : "Save image (none chosen)");
++			 vita_tr(VS_SAVE_IMAGE) : vita_tr(VS_SAVE_IMAGE_NONE));
+ 		break;
+ 	case ITEM_SET_HOME: {
+ 		char *url = current_url();
+ 
+ 		snprintf(buf, len, "%s", sets_home(url) ?
+-			 "Set as home page" : "Reset home page");
++			 vita_tr(VS_SET_HOME) : vita_tr(VS_RESET_HOME));
+ 		free(url);
+ 		break;
+ 	}
+ 	case ITEM_DOWNLOADS:
+-		snprintf(buf, len, "Downloads");
++		snprintf(buf, len, "%s", vita_tr(VS_DOWNLOADS));
+ 		break;
+ 	case ITEM_FILES:
+-		snprintf(buf, len, "Files");
++		snprintf(buf, len, "%s", vita_tr(VS_FILES));
+ 		break;
+ 	case ITEM_VIDEOS:
+-		snprintf(buf, len, "Videos");
++		snprintf(buf, len, "%s", vita_tr(VS_VIDEOS));
+ 		break;
+ 	case ITEM_HOME:
+-		snprintf(buf, len, "Home page");
++		snprintf(buf, len, "%s", vita_tr(VS_HOME));
+ 		break;
+ 	case ITEM_WIFI_LOGIN:
+-		snprintf(buf, len, "Sign in to Wi-Fi");
++		snprintf(buf, len, "%s", vita_tr(VS_WIFI));
+ 		break;
+ 	case ITEM_FIND:
+-		snprintf(buf, len, "Find in page");
++		snprintf(buf, len, "%s", vita_tr(VS_FIND));
+ 		break;
+ 	case ITEM_ZOOM:
+-		snprintf(buf, len, "Zoom: %d%%", zoom_percent());
++		snprintf(buf, len, vita_tr(VS_ZOOM), zoom_percent());
+ 		break;
+ 	case ITEM_SETTINGS:
+-		snprintf(buf, len, "Settings");
++		snprintf(buf, len, "%s", vita_tr(VS_SETTINGS));
+ 		break;
+ 	case ITEM_TOOLS:
+-		snprintf(buf, len, "Tools");
++		snprintf(buf, len, "%s", vita_tr(VS_TOOLS));
+ 		break;
+ 	case ITEM_BACK:
+-		snprintf(buf, len, "Back");
++		snprintf(buf, len, "%s", vita_tr(VS_BACK));
+ 		break;
+ 	case ITEM_WINDOWS: {
+ 		int n = 0;
+@@ -1396,76 +1397,76 @@ static void item_label(enum item item, char *buf, size_t len)
+ 		while (vita_window_nth(n) != NULL) {
+ 			n++;
+ 		}
+-		snprintf(buf, len, "Windows (%d)", n);
++		snprintf(buf, len, vita_tr(VS_WINDOWS), n);
+ 		break;
+ 	}
+ 	case ITEM_NEW_WINDOW:
+-		snprintf(buf, len, "New window");
++		snprintf(buf, len, "%s", vita_tr(VS_NEW_WINDOW));
+ 		break;
+ 	case ITEM_CLOSE_WINDOW:
+-		snprintf(buf, len, "Close this one");
++		snprintf(buf, len, "%s", vita_tr(VS_CLOSE_WINDOW));
+ 		break;
+ 	case ITEM_LOGINS:
+-		snprintf(buf, len, "Saved logins");
++		snprintf(buf, len, "%s", vita_tr(VS_LOGINS));
+ 		break;
+ 	case ITEM_BUTTONS:
+ 		snprintf(buf, len, vita_input_page_buttons() ?
+-			 "Take the buttons back" : "Buttons to the page");
++			 vita_tr(VS_BUTTONS_BACK) : vita_tr(VS_BUTTONS_PAGE));
+ 		break;
+ 	case ITEM_PRIVATE:
+ 		snprintf(buf, len, urldb_is_private() ?
+-			 "End private" : "Private");
++			 vita_tr(VS_END_PRIVATE) : vita_tr(VS_PRIVATE));
+ 		break;
+ 	case ITEM_GIVE_FILES: {
+ 		int chosen;
+ 
+ 		vita_picker_several(&chosen);
+-		snprintf(buf, len, "Use %d", chosen);
++		snprintf(buf, len, vita_tr(VS_USE_N), chosen);
+ 		break;
+ 	}
+ 	case ITEM_PREVIOUS:
+-		snprintf(buf, len, "Previous (L)");
++		snprintf(buf, len, "%s", vita_tr(VS_PREVIOUS));
+ 		break;
+ 	case ITEM_NEXT:
+-		snprintf(buf, len, "Next (R)");
++		snprintf(buf, len, "%s", vita_tr(VS_NEXT));
+ 		break;
+ 	case ITEM_ZOOM_IN:
+-		snprintf(buf, len, "Zoom in (now %d%%)", zoom_percent());
++		snprintf(buf, len, vita_tr(VS_ZOOM_IN), zoom_percent());
+ 		break;
+ 	case ITEM_ZOOM_OUT:
+-		snprintf(buf, len, "Zoom out (now %d%%)", zoom_percent());
++		snprintf(buf, len, vita_tr(VS_ZOOM_OUT), zoom_percent());
+ 		break;
+ 	case ITEM_ZOOM_RESET:
+-		snprintf(buf, len, "Reset zoom to 100%%");
++		snprintf(buf, len, "%s", vita_tr(VS_ZOOM_RESET));
+ 		break;
+ 	case ITEM_CLEAR_COOKIES:
+-		snprintf(buf, len, "Clear this site's cookies");
++		snprintf(buf, len, "%s", vita_tr(VS_CLEAR_COOKIES));
+ 		break;
+ 	case ITEM_SITE_TEST: {
+ 		int done, total;
+ 
+ 		if (vita_sitetest_running(&done, &total)) {
+-			snprintf(buf, len, "Site test: stop (%d of %d)",
++			snprintf(buf, len, vita_tr(VS_SITE_TEST_STOP),
+ 				 done + 1, total);
+ 		} else if (vita_sitetest_resumable()) {
+-			snprintf(buf, len, "Site test: carry on after the crash");
++			snprintf(buf, len, "%s", vita_tr(VS_SITE_TEST_CARRY));
+ 		} else {
+-			snprintf(buf, len, "Site test");
++			snprintf(buf, len, "%s", vita_tr(VS_SITE_TEST));
+ 		}
+ 		break;
+ 	}
+ 	case ITEM_LOG:
+-		snprintf(buf, len, "Log");
++		snprintf(buf, len, "%s", vita_tr(VS_LOG));
+ 		break;
+ 	case ITEM_DUMP_LAYOUT:
+-		snprintf(buf, len, "Page layout to log");
++		snprintf(buf, len, "%s", vita_tr(VS_DUMP_LAYOUT));
+ 		break;
+ 	case ITEM_QUIT:
+-		snprintf(buf, len, "Quit VitaSurf");
++		snprintf(buf, len, "%s", vita_tr(VS_QUIT));
+ 		break;
+ 	case ITEM_CLOSE:
+ 	default:
+-		snprintf(buf, len, "Close menu");
++		snprintf(buf, len, "%s", vita_tr(VS_CLOSE_MENU));
+ 		break;
+ 	}
+ }
+@@ -1587,7 +1588,7 @@ static void entry_label(int i, char *buf, size_t len)
+ 		char text[TITLE_BYTES + 8];
+ 
+ 		if (i == 0) {
+-			snprintf(buf, len, "Type something else");
++			snprintf(buf, len, "%s", vita_tr(VS_TYPE_ELSE));
+ 			return;
+ 		}
+ 		shorten(text, sizeof(text), suggested[i - 1]);
+@@ -1608,7 +1609,7 @@ static void entry_label(int i, char *buf, size_t len)
+ 		char name[TITLE_BYTES + 8];
+ 
+ 		shorten(name, sizeof(name), title != NULL ? title :
+-			"A window with no page yet");
++			vita_tr(VS_WINDOW_NO_PAGE));
+ 		snprintf(buf, len, "%s%s", bw != NULL && bw->window ==
+ 			 vita_input_window() ? "> " : "", name);
+ 		return;
+@@ -1627,7 +1628,7 @@ static void entry_label(int i, char *buf, size_t len)
+ 		return;
+ 	}
+ 	if (view == VIEW_BOOKMARKS) {
+-		shorten(buf, len, i == 0 ? "VitaSurf start guide" :
++		shorten(buf, len, i == 0 ? vita_tr(VS_START_GUIDE) :
+ 			bookmarks[i - 1].title);
+ 	} else if (view == VIEW_HISTORY) {
+ 		shorten(buf, len, history[i].title != NULL ? history[i].title :
+@@ -1642,10 +1643,11 @@ static void entry_label(int i, char *buf, size_t len)
+ 
+ static void heading_label(char *buf, size_t len)
+ {
+-	static const char *const names[] = {
+-		"VitaSurf", "Zoom", "Tools",
+-		"Bookmarks", "History", "Downloads", "Windows", "Saved logins"
+-	};
++	const char *names[8];
++	names[0] = "VitaSurf"; names[1] = vita_tr(VS_ZOOM_HEAD);
++	names[2] = vita_tr(VS_TOOLS); names[3] = vita_tr(VS_BOOKMARKS);
++	names[4] = vita_tr(VS_HISTORY); names[5] = vita_tr(VS_DOWNLOADS);
++	names[6] = vita_tr(VS_WINDOWS_HEAD); names[7] = vita_tr(VS_LOGINS);
+ 
+ 	if (view == VIEW_FILES) {
+ 		size_t n;
+@@ -1653,23 +1655,30 @@ static void heading_label(char *buf, size_t len)
+ 		vita_picker_heading(buf, len);
+ 		n = strlen(buf);
+ 		if (page_count() > 1 && n < len) {
+-			snprintf(buf + n, len - n, ", page %d of %d", page + 1,
++			snprintf(buf + n, len - n, vita_tr(VS_PAGE_OF), page + 1,
+ 				 page_count());
+ 		}
+ 	} else if (view == VIEW_SUGGEST) {
+-		snprintf(buf, len, page_count() > 1 ?
+-			 "Choose, page %d of %d" : "Choose", page + 1,
+-			 page_count());
++		if (page_count() > 1)
++			snprintf(buf, len, vita_tr(VS_CHOOSE_PAGE), page + 1,
++				 page_count());
++		else
++			snprintf(buf, len, "%s", vita_tr(VS_CHOOSE));
+ 	} else if (view < VIEW_BOOKMARKS) {
+ 		snprintf(buf, len, "%s", view == 0 && urldb_is_private() ?
+-			 "VitaSurf, private browsing" : names[view]);
++			 vita_tr(VS_PRIVATE_HEADING) : names[view]);
+ 	} else if (list_length() == 0) {
+-		snprintf(buf, len, "%s: nothing here yet", names[view]);
++		snprintf(buf, len, vita_tr(VS_NOTHING_HERE), names[view]);
+ 	} else {
+-		snprintf(buf, len, "%s%s, page %d of %d", names[view],
++		snprintf(buf, len, "%s%s", names[view],
+ 			 view == VIEW_DOWNLOADS ?
+-			 " in ux0:data/VitaSurf/downloads" : "",
+-			 page + 1, page_count());
++			 " in ux0:data/VitaSurf/downloads" : "");
++		{
++			size_t n = strlen(buf);
++			if (n < len)
++				snprintf(buf + n, len - n, vita_tr(VS_PAGE_OF),
++					 page + 1, page_count());
++		}
+ 	}
+ }
+ 
+diff --git a/vita/input/vita_settings.c b/vita/input/vita_settings.c
+index 48cf1b4..af61dc6 100644
+--- a/vita/input/vita_settings.c
++++ b/vita/input/vita_settings.c
+@@ -42,6 +42,7 @@
+ #include "vita_settings.h"
+ #include "vita_cdm.h"
+ #include "cdm_fetch.h"
++#include "vita_i18n.h"
+ 
+ extern fbtk_widget_t *fbtk;
+ 
+@@ -108,6 +109,7 @@ static const char *const when_text[] = {
+ };
+ 
+ enum setting {
++	SET_LANGUAGE,
+ 	SET_JAVASCRIPT,
+ 	SET_JIT,
+ 	SET_IMAGES,
+@@ -144,6 +146,8 @@ struct setting_info {
+ };
+ 
+ static const struct setting_info settings[SET_COUNT] = {
++	[SET_LANGUAGE] = { CAT_PAGES, "Language", WHEN_NOW,
++		VITA_FLAG_COUNT, false, "" },
+ 	[SET_JAVASCRIPT] = { CAT_PAGES, "JavaScript", WHEN_NEW_PAGES,
+ 		VITA_FLAG_COUNT, false,
+ 		"Run the scripts pages carry. Most sites need them to work: "
+@@ -251,9 +255,10 @@ static const struct setting_info settings[SET_COUNT] = {
+ };
+ 
+ /* the most settings a category has, and a row more to go back */
+-#define SET_ROWS_MAX 6
++#define SET_ROWS_MAX 10 /* MuseMod: all Pages settings visible */
+ 
+ static fbtk_widget_t *window;
++static fbtk_widget_t *head_widget; /* MuseMod: relabelled per language */
+ static fbtk_widget_t *tabs[CAT_COUNT];
+ static fbtk_widget_t *rows[SET_ROWS_MAX];
+ static bool row_shown[SET_ROWS_MAX];
+@@ -311,7 +316,14 @@ static bool value_running(enum setting s)
+ static void change(enum setting s)
+ {
+ 	const struct setting_info *i = &settings[s];
+-	bool on = !value_of(s);
++	bool on;
++
++	if (s == SET_LANGUAGE) {
++		vita_lang_cycle();
++		vita_log("settings: language %s", vita_lang_codes[vita_lang()]);
++		return;
++	}
++	on = !value_of(s);
+ 
+ 	switch (s) {
+ 	case SET_JAVASCRIPT:
+@@ -509,11 +521,20 @@ static void update(void)
+ 
+ 	if (window == NULL)
+ 		return;
++	if (head_widget != NULL) {
++		char head[128];
++
++		snprintf(head, sizeof(head), vita_tr(VS_SETTINGS_HEAD),
++			 VITA_CANCEL_NAME);
++		fbtk_set_text(head_widget, head);
++	}
+ 	for (i = 0; i < CAT_COUNT; i++) {
+-		const char *name = category_names[i];
++		static const enum vita_str cats[CAT_COUNT] = {
++			VS_CAT_PAGES, VS_CAT_NETWORK, VS_CAT_MEDIA, VS_CAT_LOG
++		};
++		const char *name = vita_tr(cats[i]);
+ 
+-		if (!fits(tabs[i], name, strlen(name)))
+-			name = category_short[i];
++		(void)category_names; (void)category_short;
+ 		fbtk_set_text(tabs[i], name);
+ 		fbtk_set_colours(tabs[i], i == (int)category ?
+ 				 COLOUR_SELECTED :
+@@ -546,17 +567,21 @@ static void update(void)
+ 		} else if (i < nshown) {
+ 			enum setting s = shown[i];
+ 			bool v = value_of(s);
+-
+-			if (v != value_running(s))
+-				snprintf(text, sizeof(text), "%s: %s at the "
+-					 "next start (%s now)",
+-					 settings[s].name, v ? "on" : "off",
+-					 v ? "off" : "on");
++			const char *name = vita_setting_names[s][vita_lang()];
++
++			if (s == SET_LANGUAGE)
++				snprintf(text, sizeof(text), "%s: %s", name,
++					 vita_lang_names[vita_lang()]);
++			else if (v != value_running(s))
++				snprintf(text, sizeof(text), vita_tr(VS_NEXT_START),
++					 name,
++					 v ? vita_tr(VS_ON) : vita_tr(VS_OFF),
++					 v ? vita_tr(VS_OFF) : vita_tr(VS_ON));
+ 			else
+-				snprintf(text, sizeof(text), "%s: %s",
+-					 settings[s].name, v ? "on" : "off");
++				snprintf(text, sizeof(text), "%s: %s", name,
++					 v ? vita_tr(VS_ON) : vita_tr(VS_OFF));
+ 		} else if (i == nshown) {
+-			snprintf(text, sizeof(text), "Back to the menu");
++			snprintf(text, sizeof(text), "%s", vita_tr(VS_BACK_MENU));
+ 		} else {
+ 			text[0] = '\0';
+ 		}
+@@ -574,14 +599,17 @@ static void update(void)
+ 					about_text, sizeof(about_text));
+ 	} else if (selected < nshown) {
+ 		const struct setting_info *s = &settings[shown[selected]];
+-
+-		snprintf(about_text, sizeof(about_text), "%s %s", s->about,
+-			 when_text[s->when]);
++		static const enum vita_str whens[] = {
++			VS_WHEN_NOW, VS_WHEN_NEW, VS_WHEN_RELOAD,
++			VS_WHEN_CONN, VS_WHEN_LOAD, VS_WHEN_RESTART
++		};
++
++		(void)when_text;
++		snprintf(about_text, sizeof(about_text), "%s %s",
++			 vita_setting_abouts[shown[selected]][vita_lang()],
++			 vita_tr(whens[s->when]));
+ 	} else {
+-		snprintf(about_text, sizeof(about_text), "Left and Right, or "
+-			 "L and R, change the category. %s changes a "
+-			 "setting, %s goes back to the menu and Start "
+-			 "closes it. Settings are kept in ux0:data/VitaSurf.",
++		snprintf(about_text, sizeof(about_text), vita_tr(VS_HELP_FOOTER),
+ 			 VITA_CONFIRM_NAME, VITA_CANCEL_NAME);
+ 	}
+ 	set_about(about_text);
+@@ -616,11 +644,12 @@ static bool build(void)
+ 	w = fbtk_create_text(window, SET_PAD, SET_PAD, SET_WIDTH - 2 * SET_PAD,
+ 			     SET_HEADER - SET_PAD, bg, COLOUR_HEAD_TEXT,
+ 			     false);
++	head_widget = w;
+ 	{
+-		char head[64];
++		char head[128];
+ 
+-		snprintf(head, sizeof(head), "Settings   (Left/Right: "
+-			 "category, %s: back)", VITA_CANCEL_NAME);
++		snprintf(head, sizeof(head), vita_tr(VS_SETTINGS_HEAD),
++			 VITA_CANCEL_NAME);
+ 		fbtk_set_text(w, head);
+ 	}
+ 

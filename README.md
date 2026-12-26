@@ -4,7 +4,7 @@
 
 ## 繁體中文
 
-PS Vita 自製現代瀏覽器改版 **VitaSurf MuseMod v1**，目標是支援網頁、網頁播放器與多語言。`.vpk` 放在 GitHub Releases，可直接下載安裝。
+PS Vita 自製現代瀏覽器改版 **VitaSurf MuseMod v2**，目標是支援網頁、網頁播放器與多語言。`.vpk` 放在 GitHub Releases，可直接下載安裝。
 
 ### 功能
 - PSV 自製 `.vpk`，用 VitaShell 安裝
@@ -21,7 +21,7 @@ PS Vita 自製現代瀏覽器改版 **VitaSurf MuseMod v1**，目標是支援網
 - Alpha 軟體；本改版尚未在真實 PSV 上實測，首頁語言切換不會保存（每次開啟預設繁體中文首頁）
 
 ### 下載與安裝
-1. 從本儲存庫的 **Releases** 下載 `VitaSurf-MuseMod-v1.vpk`。
+1. 從本儲存庫的 **Releases** 下載 `VitaSurf-MuseMod-v2.vpk`。
 2. PSV 需要 HENkaku 或 Ensō，並安裝 VitaShell。
 3. 在 HENkaku 設定打開 **Enable Unsafe Homebrew**。
 4. 把 `.vpk` 複製到 PSV 的 `ux0:`（USB 或 FTP）。
@@ -41,7 +41,7 @@ NetSurf：https://www.netsurf-browser.org/
 
 ## 简体中文
 
-PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v1**，目标是支持网页、网页播放器与多语言。`.vpk` 放在 GitHub Releases，可直接下载安装。
+PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v2**，目标是支持网页、网页播放器与多语言。`.vpk` 放在 GitHub Releases，可直接下载安装。
 
 ### 功能
 - PSV 自制 `.vpk`，用 VitaShell 安装
@@ -58,7 +58,7 @@ PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v1**，目标是支持网
 - Alpha 软件；本改版尚未在真实 PSV 上实测，首页语言切换不会保存（每次打开默认繁体中文首页）
 
 ### 下载与安装
-1. 从本仓库的 **Releases** 下载 `VitaSurf-MuseMod-v1.vpk`。
+1. 从本仓库的 **Releases** 下载 `VitaSurf-MuseMod-v2.vpk`。
 2. PSV 需要 HENkaku 或 Ensō，并安装 VitaShell。
 3. 在 HENkaku 设置打开 **Enable Unsafe Homebrew**。
 4. 把 `.vpk` 复制到 PSV 的 `ux0:`（USB 或 FTP）。
@@ -78,7 +78,7 @@ NetSurf：https://www.netsurf-browser.org/
 
 ## English
 
-**VitaSurf MuseMod v1** is a modified PS Vita homebrew web browser aiming for modern web pages, web media playback, and a multilingual start page. The `.vpk` is downloadable from GitHub Releases.
+**VitaSurf MuseMod v2** is a modified PS Vita homebrew web browser aiming for modern web pages, web media playback, and a multilingual start page. The `.vpk` is downloadable from GitHub Releases.
 
 ### Features
 - PS Vita homebrew `.vpk`, installed with VitaShell
@@ -95,7 +95,7 @@ NetSurf：https://www.netsurf-browser.org/
 - Alpha software; this modified build has not yet been tested on a real PSV, and the start-page language choice is not persisted (it opens on the Traditional Chinese page)
 
 ### Download and install
-1. Download `VitaSurf-MuseMod-v1.vpk` from this repository's **Releases**.
+1. Download `VitaSurf-MuseMod-v2.vpk` from this repository's **Releases**.
 2. Your Vita needs HENkaku or Ensō and VitaShell.
 3. Turn on **Enable Unsafe Homebrew** in HENkaku Settings.
 4. Copy the `.vpk` to `ux0:` on the Vita (USB or FTP).
@@ -128,3 +128,27 @@ English: D-pad moves focus; Cross/Circle activates (per console setting); Triang
 简体中文：需要 VitaSDK。先安装 vdpm 套件并初始化子模块，再依上游 `.github/workflows/build.yml` 顺序执行 `scripts/build-*.sh`，最后用 VitaSDK toolchain 以 CMake 构建，产出 `.vpk`。我们的修改见 `musemod.patch`。
 
 English: Requires VitaSDK. Install the vdpm packages, initialise submodules, run `scripts/build-*.sh` in the order used by upstream `.github/workflows/build.yml`, then build with CMake and the VitaSDK toolchain to produce the `.vpk`. See `musemod.patch` for our changes.
+
+## v2 更新（繁體中文）
+
+- 真機回報：Google 搜尋進驗證頁、驗證方框空白、字被切掉。預設搜尋改 **Bing**（首頁搜尋框、△ 搜尋、快捷），不用驗證；Google 保留選用連結，可能要驗證。
+- Google 驗證說明加進首頁：等載完點方框、空白等幾秒或重新整理、雙指縮小或 Zoom 回 100%、Settings 開 Phone layouts／試 Ask for mobile sites。驗證不一定能完成，這個引擎可能跑不完 Google 驗證，不保證。
+- 預設縮放 100%、手機版面開，頁面較合 960×544。舊設定可能覆蓋，請在 Start 選單把 Zoom 改回 100%。
+- 主選單與設定選單多語言：繁體中文（預設）／简体中文／English／日本語，設定第一列「語言」切換，保存在 `ux0:data/VitaSurf/language`，重開一樣。Widevine 下載列等少數文字仍英文。
+- v2 尚未在真實 PSV 實測；全部網站不能保證，DRM 影片不播。
+
+## v2 更新（简体中文）
+
+- 真机回报：Google 搜索进验证页、验证方框空白、字被切掉。默认搜索改 **Bing**（首页搜索框、△ 搜索、快捷），不用验证；Google 保留选用链接，可能要验证。
+- Google 验证说明加进首页：等载完点方框、空白等几秒或刷新、双指缩小或 Zoom 回 100%、Settings 开 Phone layouts／试 Ask for mobile sites。验证不一定能完成，这个引擎可能跑不完 Google 验证，不保证。
+- 默认缩放 100%、手机版面开，页面较合 960×544。旧设置可能覆盖，请在 Start 菜单把 Zoom 改回 100%。
+- 主菜单与设置菜单多语言：繁體中文（默认）／简体中文／English／日本語，设置第一列「语言」切换，保存在 `ux0:data/VitaSurf/language`，重开一样。Widevine 下载列等少数文字仍英文。
+- v2 尚未在真实 PSV 实测；全部网站不能保证，DRM 视频不播。
+
+## v2 changes (English)
+
+- Real-device report: Google search landed on a verification page, empty checkbox, text cut off. Default search is now **Bing** (start-page search box, Triangle search, shortcut), no verification; Google stays as an optional link and may ask to verify.
+- Google verification help added to the start page: let it load, tap the checkbox, wait/reload if empty, pinch out or Zoom back to 100%, Phone layouts on / try Ask for mobile sites in Settings. Verification may not complete; this engine may not finish Google verification. No guarantee.
+- Default zoom 100% with phone layouts, fitting 960x544 better. Old saved settings may override; set Zoom back to 100% in the Start menu.
+- Main menu and Settings are multilingual: Traditional Chinese (default) / Simplified Chinese / English / Japanese. Switch with the first Settings row, "Language"; saved in `ux0:data/VitaSurf/language`. A few strings (e.g. the Widevine download row) remain English.
+- v2 is not yet tested on a real PSV; not every website is guaranteed, DRM video does not play.
