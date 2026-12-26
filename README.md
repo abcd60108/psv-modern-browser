@@ -1,2 +1,130 @@
-# psv-modern-browser
-PSV 自製現代瀏覽器 .vpk｜支援網頁、網頁播放器、多語言｜PS Vita homebrew modern web browser
+# PSV 現代瀏覽器（自製 .vpk）
+
+[繁體中文](#繁體中文) · [简体中文](#简体中文) · [English](#english)
+
+## 繁體中文
+
+PS Vita 自製現代瀏覽器改版 **VitaSurf MuseMod v1**，目標是支援網頁、網頁播放器與多語言。`.vpk` 放在 GitHub Releases，可直接下載安裝。
+
+### 功能
+- PSV 自製 `.vpk`，用 VitaShell 安裝
+- 現代瀏覽器：HTTP/HTTPS、HTTP/2、JavaScript（QuickJS）、WebAssembly、CSS、圖片、連結、表單、Cookie、書籤、歷史、下載、多視窗、檔案瀏覽、設定與縮放
+- 網頁播放器：MP4、MP3、AAC、WAV（主機解碼器），WebM/Ogg（VP8/VP9/Opus/Vorbis，依上游支援），含 Media Source Extensions
+- 多語言首頁：繁體中文、简体中文、English、日本語，大按鈕切換；預設 Accept-Language 以繁體中文優先
+- 首頁快捷：Google 搜尋、YouTube、中文維基百科、網頁播放器測試影片
+- 按鍵與觸控操作，960×544
+
+### 已知限制
+- PSV 只有 512 MB 記憶體、CPU 有限，大型網站可能慢、載不完或當機
+- 全部網頁盡量支援，**不能保證全部網站都能開或顯示正確**
+- DRM 影片（例如 Netflix）不播
+- Alpha 軟體；本改版尚未在真實 PSV 上實測，首頁語言切換不會保存（每次開啟預設繁體中文首頁）
+
+### 下載與安裝
+1. 從本儲存庫的 **Releases** 下載 `VitaSurf-MuseMod-v1.vpk`。
+2. PSV 需要 HENkaku 或 Ensō，並安裝 VitaShell。
+3. 在 HENkaku 設定打開 **Enable Unsafe Homebrew**。
+4. 把 `.vpk` 複製到 PSV 的 `ux0:`（USB 或 FTP）。
+5. 在 VitaShell 開啟 `.vpk` 並確認安裝。Title ID 為 `VSRF00001`，會覆蓋上游 VitaSurf 安裝，保留 `ux0:data/VitaSurf` 資料。
+
+### 實測狀態
+- 已檢查：原始碼功能存在、四種首頁語言連結與搜尋／播放器入口、`.vpk` 封裝內容（發布版以 Release 附件的 SHA-256 為準）。
+- 未實測：尚未在真實 PSV 安裝、開網頁、播放 YouTube／MP4／WebM；這些要等真機回報，不能宣稱全部網站都正常。
+
+### 上游與授權
+本改版以 VitaSurf（NetSurf 的 PS Vita 移植）為基礎，GPL-2.0。
+上游：https://github.com/Breezyslasher/VitaSurf
+NetSurf：https://www.netsurf-browser.org/
+我們的修改（多語言首頁、Accept-Language 預設、名稱）以 patch 形式附在本儲存庫；編譯方式照上游 README 的 Building 章節，使用 VitaSDK。
+
+---
+
+## 简体中文
+
+PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v1**，目标是支持网页、网页播放器与多语言。`.vpk` 放在 GitHub Releases，可直接下载安装。
+
+### 功能
+- PSV 自制 `.vpk`，用 VitaShell 安装
+- 现代浏览器：HTTP/HTTPS、HTTP/2、JavaScript（QuickJS）、WebAssembly、CSS、图片、链接、表单、Cookie、书签、历史、下载、多窗口、文件浏览、设置与缩放
+- 网页播放器：MP4、MP3、AAC、WAV（主机解码器），WebM/Ogg（VP8/VP9/Opus/Vorbis，依上游支持），含 Media Source Extensions
+- 多语言首页：繁體中文、简体中文、English、日本語，大按钮切换；默认 Accept-Language 以繁体中文优先
+- 首页快捷：Google 搜索、YouTube、中文维基百科、网页播放器测试视频
+- 按键与触控操作，960×544
+
+### 已知限制
+- PSV 只有 512 MB 内存、CPU 有限，大型网站可能慢、载不完或死机
+- 全部网页尽量支持，**不能保证全部网站都能打开或显示正确**
+- DRM 视频（例如 Netflix）不播
+- Alpha 软件；本改版尚未在真实 PSV 上实测，首页语言切换不会保存（每次打开默认繁体中文首页）
+
+### 下载与安装
+1. 从本仓库的 **Releases** 下载 `VitaSurf-MuseMod-v1.vpk`。
+2. PSV 需要 HENkaku 或 Ensō，并安装 VitaShell。
+3. 在 HENkaku 设置打开 **Enable Unsafe Homebrew**。
+4. 把 `.vpk` 复制到 PSV 的 `ux0:`（USB 或 FTP）。
+5. 在 VitaShell 打开 `.vpk` 并确认安装。Title ID 为 `VSRF00001`，会覆盖上游 VitaSurf 安装，保留 `ux0:data/VitaSurf` 数据。
+
+### 实测状态
+- 已检查：源代码功能存在、四种首页语言链接与搜索／播放器入口、`.vpk` 封装内容（发布版以 Release 附件的 SHA-256 为准）。
+- 未实测：尚未在真实 PSV 安装、打开网页、播放 YouTube／MP4／WebM；这些要等真机回报，不能宣称全部网站都正常。
+
+### 上游与授权
+本改版以 VitaSurf（NetSurf 的 PS Vita 移植）为基础，GPL-2.0。
+上游：https://github.com/Breezyslasher/VitaSurf
+NetSurf：https://www.netsurf-browser.org/
+我们的修改（多语言首页、Accept-Language 默认、名称）以 patch 形式附在本仓库；编译方式照上游 README 的 Building 章节，使用 VitaSDK。
+
+---
+
+## English
+
+**VitaSurf MuseMod v1** is a modified PS Vita homebrew web browser aiming for modern web pages, web media playback, and a multilingual start page. The `.vpk` is downloadable from GitHub Releases.
+
+### Features
+- PS Vita homebrew `.vpk`, installed with VitaShell
+- Modern browser: HTTP/HTTPS, HTTP/2, JavaScript (QuickJS), WebAssembly, CSS, images, links, forms, cookies, bookmarks, history, downloads, multiple windows, file browsing, settings, and zoom
+- Web media player: MP4, MP3, AAC, WAV (console decoders), WebM/Ogg (VP8/VP9/Opus/Vorbis, as supported upstream), including Media Source Extensions
+- Multilingual start page: 繁體中文, 简体中文, English, 日本語 with large touch targets; default Accept-Language prefers Traditional Chinese
+- Start-page shortcuts: Google Search, YouTube, Wikipedia, and a web-player test video
+- Button and touch controls at 960×544
+
+### Known limits
+- The Vita has 512 MB of RAM and a limited CPU; large sites may be slow, fail to finish loading, or crash
+- As many websites as possible are supported, but **not every website is guaranteed to load or render correctly**
+- DRM video (for example Netflix) does not play
+- Alpha software; this modified build has not yet been tested on a real PSV, and the start-page language choice is not persisted (it opens on the Traditional Chinese page)
+
+### Download and install
+1. Download `VitaSurf-MuseMod-v1.vpk` from this repository's **Releases**.
+2. Your Vita needs HENkaku or Ensō and VitaShell.
+3. Turn on **Enable Unsafe Homebrew** in HENkaku Settings.
+4. Copy the `.vpk` to `ux0:` on the Vita (USB or FTP).
+5. Open the `.vpk` in VitaShell and confirm installation. Title ID `VSRF00001` replaces an upstream VitaSurf install and keeps `ux0:data/VitaSurf` data.
+
+### Testing status
+- Checked: feature code is present, all four start-page language links and the search/player entries exist, and the `.vpk` package contents are inspected (use the Release asset SHA-256 for the published file).
+- Not tested: installation, web browsing, and YouTube/MP4/WebM playback on a real PSV. Those need real-device feedback; this is not a claim that every website works.
+
+### Upstream and licence
+Based on VitaSurf, a PS Vita port of NetSurf, GPL-2.0.
+Upstream: https://github.com/Breezyslasher/VitaSurf
+NetSurf: https://www.netsurf-browser.org/
+Our changes (multilingual start page, default Accept-Language, app name) are included as a patch in this repository; build with VitaSDK following the upstream README's Building section.
+
+---
+
+## 操作 / 操作 / Controls
+
+繁體中文：方向鍵移動焦點，○／✕ 確認（依主機設定），△ 輸入網址或搜尋，□ 重新整理，L／R 上一頁／下一頁，左搖桿捲動，右搖桿移動指標，Start 開選單（書籤、歷史、下載、視窗、縮放、設定），Select 切換指標模式，觸控點按／拖動／雙指縮放，Select+Start 離開。
+
+简体中文：方向键移动焦点，○／✕ 确认（依主机设置），△ 输入网址或搜索，□ 刷新，L／R 上一页／下一页，左摇杆滚动，右摇杆移动指针，Start 开菜单（书签、历史、下载、窗口、缩放、设置），Select 切换指针模式，触控点按／拖动／双指缩放，Select+Start 退出。
+
+English: D-pad moves focus; Cross/Circle activates (per console setting); Triangle enters an address or search; Square reloads; L/R back/forward; left stick scrolls; right stick moves the pointer; Start opens the menu (bookmarks, history, downloads, windows, zoom, settings); Select toggles pointer mode; touch to tap, drag and pinch-zoom; Select+Start quits.
+
+## 編譯 / 编译 / Build
+
+繁體中文：需要 VitaSDK。先安裝 vdpm 套件並初始化子模組，再依上游 `.github/workflows/build.yml` 順序執行 `scripts/build-*.sh`，最後用 VitaSDK toolchain 以 CMake 建置，產出 `.vpk`。我們的修改見 `musemod.patch`。
+
+简体中文：需要 VitaSDK。先安装 vdpm 套件并初始化子模块，再依上游 `.github/workflows/build.yml` 顺序执行 `scripts/build-*.sh`，最后用 VitaSDK toolchain 以 CMake 构建，产出 `.vpk`。我们的修改见 `musemod.patch`。
+
+English: Requires VitaSDK. Install the vdpm packages, initialise submodules, run `scripts/build-*.sh` in the order used by upstream `.github/workflows/build.yml`, then build with CMake and the VitaSDK toolchain to produce the `.vpk`. See `musemod.patch` for our changes.
