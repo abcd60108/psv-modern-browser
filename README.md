@@ -167,3 +167,18 @@ English: Requires VitaSDK. Install the vdpm packages, initialise submodules, run
 - Fixes the Google captcha white screen: `visibility:hidden` iframes got no load descriptor, so reCAPTCHA's challenge frame, hidden first and shown later, stayed a blank white box that never loaded. v3 loads hidden iframes so the challenge has content when shown.
 - Multilingual menus/settings and Bing search from v2 are unchanged (Traditional Chinese main menu confirmed on a real PSV).
 - v3 Google verification is not yet tested on a real PSV; completion is not guaranteed. Not all websites are guaranteed; DRM video does not play.
+
+## v4 更新（繁體中文）
+- v3 真機仍白。v4 再修驗證碼白畫面：挑戰框在 absolute/fixed 容器裡，舊重繪矩形用頁面座標算、落在畫面外，載好的內容沒重畫到顯示位置；v4 這類 iframe 改全視窗重繪，顯示時先把 iframe 尺寸同步成 box 尺寸再畫。診斷寫入 `ux0:data/VitaSurf/log.txt`（Tools 的 Log 可看，只記 host/path，不記 query token）。
+- 主選單／設定多語言（繁體預設）、Bing 搜尋、播放器／首頁維持。
+- v4 尚未在真實 PSV 實測 Google 驗證；能否完成要真機確認，不能保證。全部網站不能保證，DRM 影片不播。
+
+## v4 更新（简体中文）
+- v3 真机仍白。v4 再修验证码白画面：挑战框在 absolute/fixed 容器里，旧重绘矩形用页面坐标算、落在画面外，载好的内容没重画到显示位置；v4 这类 iframe 改全视窗重绘，显示时先把 iframe 尺寸同步成 box 尺寸再画。诊断写入 `ux0:data/VitaSurf/log.txt`（Tools 的 Log 可看，只记 host/path，不记 query token）。
+- 主菜单／设置多语言（繁体默认）、Bing 搜索、播放器／首页维持。
+- v4 尚未在真实 PSV 实测 Google 验证；能否完成要真机确认，不能保证。全部网站不能保证，DRM 视频不播。
+
+## v4 update (English)
+- v3 was still white on a real PSV. v4 fixes the captcha white screen again: the challenge frame sits in an absolute/fixed container, and the old redraw rectangle was computed in page coordinates, landing off screen, so loaded content was never repainted where it shows. v4 repaints the whole window for such iframes and syncs the iframe size to its box before painting. Diagnostics go to `ux0:data/VitaSurf/log.txt` (Tools > Log; host/path only, no query tokens).
+- Multilingual menus/settings (Traditional Chinese default), Bing search, player/home pages unchanged.
+- v4 Google verification is not yet tested on a real PSV; completion is not guaranteed. Not all websites are guaranteed; DRM video does not play.

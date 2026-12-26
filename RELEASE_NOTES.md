@@ -1,3 +1,30 @@
+# VitaSurf MuseMod v4
+
+Asset: `VitaSurf-MuseMod-v4.vpk`
+Size: 21987079 bytes (21.0 MiB)
+SHA-256: ca902be192ed9ed6e864f7a46bbcbc80922d419482deb59ca4626b35286b11b0
+
+## 繁體中文
+- v3 真機仍白，v4 再修：挑戰框在 absolute/fixed 容器裡，舊重繪矩形落在畫面外，內容沒重畫到顯示位置；改全視窗重繪，顯示時同步 iframe 尺寸。診斷在 Tools > Log（`ux0:data/VitaSurf/log.txt`）。
+- 主選單／設定多語言（繁體預設）、Bing 搜尋維持。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝，覆蓋 v3 保留資料。
+- 限制：v4 尚未在真實 PSV 實測 Google 驗證，能否完成要真機確認；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- v3 真机仍白，v4 再修：挑战框在 absolute/fixed 容器里，旧重绘矩形落在画面外，内容没重画到显示位置；改全视窗重绘，显示时同步 iframe 尺寸。诊断在 Tools > Log（`ux0:data/VitaSurf/log.txt`）。
+- 主菜单／设置多语言（繁体默认）、Bing 搜索维持。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装，覆盖 v3 保留数据。
+- 限制：v4 尚未在真实 PSV 实测 Google 验证，能否完成要真机确认；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- v3 was still white on a real PSV; v4 fixes again: the challenge frame sits in an absolute/fixed container and the old redraw rectangle landed off screen, so content was never repainted where it shows. Whole-window repaint for such iframes, iframe size synced to its box at paint. Diagnostics in Tools > Log (`ux0:data/VitaSurf/log.txt`).
+- Multilingual menus/settings (Traditional Chinese default) and Bing search unchanged.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install over v3 keeping data.
+- Limits: v4 Google verification not yet tested on a real PSV; completion not guaranteed. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
 # VitaSurf MuseMod v3
 
 Asset: `VitaSurf-MuseMod-v3.vpk`
