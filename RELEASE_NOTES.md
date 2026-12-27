@@ -1,3 +1,37 @@
+# VitaSurf MuseMod v16
+
+Asset: `VitaSurf-MuseMod-v16.vpk`
+Size: 22026450 bytes (21.0 MiB)
+SHA-256: 6cc4f17ceb0df25018d14a73aa69bdfa935016e263b7469d09602884949fa10b
+
+## 繁體中文
+- **「載入中 ○ 停止腳本」橫幅不要**：忙碌橫幅整個拿掉，載入／script 時不再跳出。停止 script 仍可用 Circle／Start，script 時間上限維持，狀態列「載入中」多語言維持。
+- **工具列圈圈會動**：載入時工具列右邊的圈圈保持轉動；主執行緒忙碌時由另一核心的執行緒在圈圈位置畫動畫，不再凍住。
+- **X 不要**：工具列右邊 X 關閉按鈕拿掉，圈圈靠右、網址列補滿，結束在選單。舊設定存的版面也會強制更新，不會把 X 帶回來。
+- 版本顯示 **16.00**，首頁標記 v16。驗證碼顯示與點擊位置、名稱、多語言、語言切換、Bing、視窗、卡修復、影片選單不閃爍維持。Title ID `VSRF00001`，覆蓋 v15 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v16 尚未在真實 PSV 實測；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- **「载入中 ○ 停止脚本」横幅不要**：忙碌横幅整个拿掉，载入／script 时不再跳出。停止 script 仍可用 Circle／Start，script 时间上限维持，状态列「载入中」多语言维持。
+- **工具列圈圈会动**：载入时工具列右边的圈圈保持转动；主线程忙碌时由另一核心的线程在圈圈位置画动画，不再冻住。
+- **X 不要**：工具列右边 X 关闭按钮拿掉，圈圈靠右、网址列补满，结束在菜单。旧设置存的版面也会强制更新，不会把 X 带回来。
+- 版本显示 **16.00**，首页标记 v16。验证码显示与点击位置、名称、多语言、语言切换、Bing、窗口、卡修复、影片菜单不闪烁维持。Title ID `VSRF00001`，覆盖 v15 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v16 尚未在真实 PSV 实测；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- **No "Loading / stop script" banner**: the busy banner is removed entirely and no longer pops up during loading/script. Stopping a script still works with Circle/Start, the script time cap stays, and the multilingual "Loading" status bar stays.
+- **Toolbar spinner keeps moving**: the circle at the right of the toolbar keeps spinning while loading; when the main thread is busy, a thread on another core animates it in place instead of freezing.
+- **No X button**: the X close button at the right of the toolbar is removed; the spinner moves to the right end and the address bar fills the space. Quit is in the menu. A saved old layout is forced to update so X does not come back.
+- Version shows **16.00**, home pages marked v16. Captcha display/tap position, name, multilingual UI, language switching, Bing, windows, lag fix, and no menu flicker during video unchanged. Title ID `VSRF00001`, installs over v15 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v16 not yet tested on a real PSV. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v15
 
 Asset: `VitaSurf-MuseMod-v15.vpk`
