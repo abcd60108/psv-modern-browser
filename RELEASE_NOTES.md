@@ -1,3 +1,31 @@
+# VitaSurf MuseMod v12
+
+Asset: `VitaSurf-MuseMod-v12.vpk`
+Size: 22001615 bytes (21.0 MiB)
+SHA-256: 3dece6beaa5d988f33a30204a30748d495f657836dd304dbcab2979efb70157f
+
+## 繁體中文
+- **修驗證碼點擊位置**：驗證碼畫面正常（v4），但點方框／挑戰框的位置不對。原因是驗證框先藏在畫面外、再被移到畫面上顯示，瀏覽器記的位置還是藏起來的地方，點下去就偏掉。v12 在繪製和點擊前都把驗證框位置同步成畫面上實際的位置，點哪裡就到哪裡（100% 和手機版面縮放都一樣）。
+- 版本顯示 **12.00**，首頁標記 v12。名稱 VitaSurf MuseMod、語言切換、選單多語言、Bing 搜尋、視窗獨立畫面與切換維持。Title ID `VSRF00001`，覆蓋 v11 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v12 尚未在真實 PSV 實測，驗證能否完成不保證；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- **修验证码点击位置**：验证码画面正常（v4），但点方框／挑战框的位置不对。原因是验证框先藏在画面外、再被移到画面上显示，浏览器记的位置还是藏起来的地方，点下去就偏掉。v12 在绘制和点击前都把验证框位置同步成画面上实际的位置，点哪里就到哪里（100% 和手机版面缩放都一样）。
+- 版本显示 **12.00**，首页标记 v12。名称 VitaSurf MuseMod、语言切换、菜单多语言、Bing 搜索、窗口独立画面与切换维持。Title ID `VSRF00001`，覆盖 v11 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v12 尚未在真实 PSV 实测，验证能否完成不保证；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- **Fix captcha tap position**: the captcha displayed normally since v4, but taps on the checkbox/challenge landed at the wrong place. The challenge frame is laid out hidden off screen and then moved on screen by script; the browser kept the hidden place in its window while painting used the shown place, so taps were offset by the move. v12 syncs the frame's position to where it is painted, before painting and before a tap is passed in, at 100% and phone-layout scales alike.
+- Version shows **12.00**, home pages marked v12. VitaSurf MuseMod name, language switching, multilingual menus, Bing search, separate windows screen and switching unchanged. Title ID `VSRF00001`, installs over v11 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v12 not yet tested on a real PSV; captcha completion not guaranteed. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v11
 
 Asset: `VitaSurf-MuseMod-v11.vpk`
