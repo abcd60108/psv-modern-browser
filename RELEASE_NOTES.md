@@ -1,3 +1,20 @@
+# ⚠️ 會當機版本，不要裝 / 会崩溃版本，不要装 / Crashing versions — do not install
+
+| 版本 Version | 狀態 Status |
+|---|---|
+| v19 | ❌ 會當機，不要裝 / 会崩溃，不要装 / Crashes, do not install |
+| v20 | ❌ 會當機，不要裝 / 会崩溃，不要装 / Crashes, do not install |
+| v21 | ❌ 會當機，不要裝 / 会崩溃，不要装 / Crashes, do not install |
+| v22+ | ✅ 修復版，請用這個 / 修复版，请用这个 / Fixed, use this |
+
+v19、v20、v21 在真實 PSV 開機當機（C2-12828-1），根因是舊物件未重編，v22 全面重編修復。其他版本沒有證據會這樣當機。
+
+v19、v20、v21 在真实 PSV 开机崩溃（C2-12828-1），根因是旧对象未重编，v22 全面重编修复。其他版本没有证据会这样崩溃。
+
+v19, v20, and v21 crash on startup on a real PSV (C2-12828-1) due to a stale object; v22 clean-rebuilds and fixes it. No evidence other versions crash this way.
+
+---
+
 # VitaSurf MuseMod v22
 
 Asset: `VitaSurf-MuseMod-v22.vpk`
@@ -26,7 +43,7 @@ Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
 
 ---
 
-# VitaSurf MuseMod v21
+# VitaSurf MuseMod v21 ❌ 會當機，不要裝 / 会崩溃，不要装 / Crashes, do not install
 
 Asset: `VitaSurf-MuseMod-v21.vpk`
 Size: 22031751 bytes (21.0 MiB)
@@ -57,7 +74,7 @@ Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
 
 ---
 
-# VitaSurf MuseMod v20
+# VitaSurf MuseMod v20 ❌ 會當機，不要裝 / 会崩溃，不要装 / Crashes, do not install
 
 Asset: `VitaSurf-MuseMod-v20.vpk`
 Size: 22030332 bytes (21.0 MiB)
@@ -88,7 +105,7 @@ Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
 
 ---
 
-# VitaSurf MuseMod v19
+# VitaSurf MuseMod v19 ❌ 會當機，不要裝 / 会崩溃，不要装 / Crashes, do not install
 
 Asset: `VitaSurf-MuseMod-v19.vpk`
 Size: 22030420 bytes (21.0 MiB)

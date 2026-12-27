@@ -6,6 +6,15 @@
 
 PS Vita 自製現代瀏覽器改版 **VitaSurf MuseMod v22**，目標是支援網頁、網頁播放器與多語言。`.vpk` 放在 GitHub Releases，可直接下載安裝。PSV 資訊的版本跟版號對應：v22 顯示 22.00。
 
+> ⚠️ **會當機版本，不要裝**：v19、v20、v21 在真實 PSV 開機當機（C2-12828-1）。請用 **v22 或更新**。其他版本沒有證據會這樣當機。
+
+| 版本 | 狀態 |
+|---|---|
+| v19 | ❌ 會當機，不要裝 |
+| v20 | ❌ 會當機，不要裝 |
+| v21 | ❌ 會當機，不要裝 |
+| v22+ | ✅ 修復版，請用這個 |
+
 ### 功能
 - PSV 自製 `.vpk`，用 VitaShell 安裝
 - 現代瀏覽器：HTTP/HTTPS、HTTP/2、JavaScript（QuickJS）、WebAssembly、CSS、圖片、連結、表單、Cookie、書籤、歷史、下載、多視窗、檔案瀏覽、設定與縮放
@@ -44,7 +53,16 @@ NetSurf：https://www.netsurf-browser.org/
 
 ## 简体中文
 
-PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v22**，目标是支持网页、网页播放器与多语言。`.vpk` 放在 GitHub Releases，可直接下载安装。PSV 信息的版本跟版号对应：v20 显示 20.00。
+PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v22**，目标是支持网页、网页播放器与多语言。`.vpk` 放在 GitHub Releases，可直接下载安装。PSV 信息的版本跟版号对应：v22 显示 22.00。
+
+> ⚠️ **会崩溃版本，不要装**：v19、v20、v21 在真实 PSV 开机崩溃（C2-12828-1）。请用 **v22 或更新**。其他版本没有证据会这样崩溃。
+
+| 版本 | 状态 |
+|---|---|
+| v19 | ❌ 会崩溃，不要装 |
+| v20 | ❌ 会崩溃，不要装 |
+| v21 | ❌ 会崩溃，不要装 |
+| v22+ | ✅ 修复版，请用这个 |
 
 ### 功能
 - PSV 自制 `.vpk`，用 VitaShell 安装
@@ -84,7 +102,16 @@ NetSurf：https://www.netsurf-browser.org/
 
 ## English
 
-**VitaSurf MuseMod v22** is a modified PS Vita homebrew web browser aiming for modern web pages, web media playback, and a multilingual start page. The `.vpk` is downloadable from GitHub Releases. The PSV info version matches the release number: v20 shows 20.00.
+**VitaSurf MuseMod v22** is a modified PS Vita homebrew web browser aiming for modern web pages, web media playback, and a multilingual start page. The `.vpk` is downloadable from GitHub Releases. The PSV info version matches the release number: v22 shows 22.00.
+
+> ⚠️ **Crashing versions — do not install**: v19, v20, and v21 crash on startup on a real PSV (C2-12828-1). Use **v22 or newer**. No evidence other versions crash this way.
+
+| Version | Status |
+|---|---|
+| v19 | ❌ Crashes, do not install |
+| v20 | ❌ Crashes, do not install |
+| v21 | ❌ Crashes, do not install |
+| v22+ | ✅ Fixed, use this |
 
 ### Features
 - PS Vita homebrew `.vpk`, installed with VitaShell
