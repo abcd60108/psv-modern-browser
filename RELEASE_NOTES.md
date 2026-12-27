@@ -1,3 +1,37 @@
+# VitaSurf MuseMod v18
+
+Asset: `VitaSurf-MuseMod-v18.vpk`
+Size: 22031407 bytes (21.0 MiB)
+SHA-256: d71a215e3a69f7f901ab61af59378f3815aba4e733395a1ef132f352af1e27c3
+
+## 繁體中文
+- **Google 登入照 PSV 身分修**：這不是 Firefox。瀏覽器身分預設 PSV 本身（VitaSurf MuseMod，PlayStation Vita UA），舊「要求手機網站」開關不再冒充 Chrome，升級後回到 PSV 身分；Chrome／Firefox Android 仍是設定裡的選項，不是解法。
+- **登入腳本不被殺**：Google 登入頁（accounts.google.com）script 預算放寬到 60 秒，BotGuard／WebLite 檢查在慢 CPU 上能跑完，不再被 v15 的 8 秒上限中途停掉而被 Google 判不安全。證據：PSV UA 取得 WebLiteSignIn（約 945 KB），真機載入 97.8 秒。
+- **憑證加入保留**：設定 > 網路「加入憑證」，CA 放 ux0:ca.pem 加入，重開後與內建 CA 一起信任；工具「憑證」看狀態與網站憑證。
+- 版本顯示 **18.00**，首頁標記 v18。無橫幅、圈圈會動、無 X、驗證碼、多語言、Bing、視窗、卡修復維持。Title ID `VSRF00001`，覆蓋 v17 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v18 尚未在真實 PSV 實測，Google 登入未保證（Google 可能仍依 JS/TLS 指紋拒絕；passkey 做不到）；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- **Google 登录照 PSV 身份修**：这不是 Firefox。浏览器身份默认 PSV 本身（VitaSurf MuseMod，PlayStation Vita UA），旧「要求手机网站」开关不再冒充 Chrome，升级后回到 PSV 身份；Chrome／Firefox Android 仍是设置里的选项，不是解法。
+- **登录脚本不被杀**：Google 登录页（accounts.google.com）script 预算放宽到 60 秒，BotGuard／WebLite 检查在慢 CPU 上能跑完，不再被 v15 的 8 秒上限中途停掉而被 Google 判不安全。证据：PSV UA 取得 WebLiteSignIn（约 945 KB），真机载入 97.8 秒。
+- **证书加入保留**：设置 > 网络「加入证书」，CA 放 ux0:ca.pem 加入，重开后与内置 CA 一起信任；工具「证书」看状态与网站证书。
+- 版本显示 **18.00**，首页标记 v18。无横幅、圈圈会动、无 X、验证码、多语言、Bing、窗口、卡修复维持。Title ID `VSRF00001`，覆盖 v17 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v18 尚未在真实 PSV 实测，Google 登录未保证（Google 可能仍依 JS/TLS 指纹拒绝；passkey 做不到）；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- **Google sign-in fixed for the PSV identity**: this is not Firefox. Browser identity defaults to the PSV itself (VitaSurf MuseMod, PlayStation Vita UA); the legacy "request mobile sites" switch no longer impersonates Chrome, so an upgraded install returns to the PSV identity. Chrome/Firefox Android remain Settings options, not the solution.
+- **Sign-in scripts are not killed**: Google sign-in pages (accounts.google.com) get a 60s script budget so BotGuard/WebLite checks can finish on the slow CPU instead of being stopped by the v15 8s cap and judged insecure by Google. Evidence: PSV UA receives WebLiteSignIn (~945 KB); device load took 97.8s.
+- **Certificates kept**: Settings > Network "Import certificate", CA at ux0:ca.pem, trusted with built-in CAs after restart; Tools "Certificate" shows status and site certificate.
+- Version shows **18.00**, home pages marked v18. No banner, animated spinner, no X, captcha, multilingual UI, Bing, windows and lag fix unchanged. Title ID `VSRF00001`, installs over v17 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v18 not yet tested on a real PSV; Google login not guaranteed (Google may still refuse on JS/TLS fingerprint; passkeys are not possible). Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v17
 
 Asset: `VitaSurf-MuseMod-v17.vpk`
