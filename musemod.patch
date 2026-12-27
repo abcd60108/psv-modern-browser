@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index ac44e23..5796f1e 100644
+index ac44e23..0ab2804 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -21,11 +21,11 @@ if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
@@ -7,7 +7,7 @@ index ac44e23..5796f1e 100644
  endif()
  
 -project(VitaSurf VERSION 0.1.0 LANGUAGES C CXX)
-+project(VitaSurf VERSION 0.6.0 LANGUAGES C CXX)
++project(VitaSurf VERSION 0.7.0 LANGUAGES C CXX)
  
  include("${VITASDK}/share/vita.cmake" REQUIRED)
  
@@ -26,6 +26,19 @@ index ac44e23..5796f1e 100644
      FILE resources/jstest.html                    resources/jstest.html
      FILE resources/anim-light.html                resources/anim-light.html
      FILE resources/anim-heavy.html                resources/anim-heavy.html
+diff --git a/assets/icons/windows.svg b/assets/icons/windows.svg
+new file mode 100644
+index 0000000..2817650
+--- /dev/null
++++ b/assets/icons/windows.svg
+@@ -0,0 +1,7 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 52 52">
++  <rect x="14" y="4" width="34" height="30" rx="4" fill="#148ca0" stroke="#0a3c50" stroke-width="3"/>
++  <rect x="14" y="4" width="34" height="8" rx="4" fill="#0a3c50"/>
++  <rect x="4" y="16" width="34" height="32" rx="4" fill="#f0f8fc" stroke="#0a3c50" stroke-width="3"/>
++  <rect x="4" y="16" width="34" height="8" rx="4" fill="#148ca0"/>
++  <circle cx="10" cy="20" r="2.4" fill="#ffffff"/>
++</svg>
 diff --git a/assets/livearea/pic0.svg b/assets/livearea/pic0.svg
 index c882141..c5e69f4 100644
 --- a/assets/livearea/pic0.svg
@@ -291,8 +304,132 @@ index 0000000..fab0837
 + /**
 +  * Destroy iframes opened in browser_window_create_iframes()
 +  *
+diff --git a/patches/1018-netsurf-toolbar-windows.patch b/patches/1018-netsurf-toolbar-windows.patch
+new file mode 100644
+index 0000000..9959fe2
+--- /dev/null
++++ b/patches/1018-netsurf-toolbar-windows.patch
+@@ -0,0 +1,118 @@
++--- a/frontends/framebuffer/gui.c
+++++ b/frontends/framebuffer/gui.c
++@@ -72,10 +72,16 @@
++ 
++ #ifdef __vita__
++ #include "vita_input.h"
+++#include "vita_menu.h"
++ #endif
++ 
++ 
+++#ifdef __vita__
+++/* MuseMod: Windows button where local history was; history is in Start menu */
+++#define NSFB_TOOLBAR_DEFAULT_LAYOUT "bwfsrutc"
+++#else
++ #define NSFB_TOOLBAR_DEFAULT_LAYOUT "blfsrutc"
+++#endif
++ 
++ fbtk_widget_t *fbtk;
++ 
++@@ -2611,6 +2617,20 @@
++ 	return 0;
++ }
++ 
+++#ifdef __vita__
+++/* MuseMod: toolbar Windows button opens the windows list */
+++static int
+++fb_windows_btn_click(fbtk_widget_t *widget, fbtk_callback_info *cbi)
+++{
+++	if (cbi->event->type != NSFB_EVENT_KEY_UP)
+++		return 0;
+++
+++	vita_menu_open_windows();
+++
+++	return 0;
+++}
+++#endif
+++
++ 
++ /**
++  * The width of a toolbar item showing an image (VitaSurf): on a toolbar
++@@ -2631,6 +2651,7 @@
++  * The toolbar layout uses a character to define buttons type and position:
++  * b - back
++  * l - local history
+++ * w - windows list (VitaSurf MuseMod)
++  * f - forward
++  * s - stop 
++  * r - refresh
++@@ -2736,6 +2757,24 @@
++ 			gw->history = widget;
++ 			break;
++ 
+++		case 'w': /* windows list (MuseMod) */
+++#ifdef __vita__
+++			widget = fbtk_create_button(toolbar,
+++						    (xdir == 1) ? xpos :
+++						     xpos - toolbar_item_width(&windows_image, toolbar_height),
+++						    padding,
+++						    toolbar_item_width(&windows_image, toolbar_height),
+++						    -padding,
+++						    frame_col,
+++						    &windows_image,
+++						    fb_windows_btn_click,
+++						    gw);
+++			gw->windows = widget;
+++#else
+++			widget = NULL;
+++#endif
+++			break;
+++
++ 		case 'f': /* forward */
++ 			widget = fbtk_create_button(toolbar,
++ 						    (xdir == 1)?xpos : 
++@@ -2937,6 +2976,14 @@
++ 			h = -padding;
++ 			break;
++ 
+++		case 'w': /* windows list (MuseMod) */
+++			widget = gw->windows;
+++			x = (xdir == 1) ? xpos : xpos - toolbar_item_width(&windows_image, toolbar_height);
+++			y = padding;
+++			w = toolbar_item_width(&windows_image, toolbar_height);
+++			h = -padding;
+++			break;
+++
++ 		case 'f': /* forward */
++ 			widget = gw->forward;
++ 			x = (xdir == 1) ? xpos : xpos - toolbar_item_width(&right_arrow, toolbar_height);
++--- a/frontends/framebuffer/gui.h
+++++ b/frontends/framebuffer/gui.h
++@@ -34,6 +34,7 @@
++ 	struct fbtk_widget_s *back;
++ 	struct fbtk_widget_s *forward;
++ 	struct fbtk_widget_s *history;
+++	struct fbtk_widget_s *windows;
++ 	struct fbtk_widget_s *stop;
++ 	struct fbtk_widget_s *reload;
++ 	struct fbtk_widget_s *close;
++--- a/frontends/framebuffer/Makefile
+++++ b/frontends/framebuffer/Makefile
++@@ -91,6 +91,7 @@
++ FB_IMAGE_reload := icons/reload.png
++ FB_IMAGE_stop_image := icons/stop.png
++ FB_IMAGE_history_image := icons/history.png
+++FB_IMAGE_windows_image := icons/windows.png
++ 
++ FB_IMAGE_left_arrow_g := icons/back_g.png
++ FB_IMAGE_right_arrow_g := icons/forward_g.png
++--- a/frontends/framebuffer/image_data.h
+++++ b/frontends/framebuffer/image_data.h
++@@ -26,6 +26,7 @@
++ extern struct fbtk_bitmap reload;
++ extern struct fbtk_bitmap stop_image;
++ extern struct fbtk_bitmap history_image;
+++extern struct fbtk_bitmap windows_image;
++ 
++ extern struct fbtk_bitmap left_arrow_g;
++ extern struct fbtk_bitmap right_arrow_g;
 diff --git a/resources/Choices b/resources/Choices
-index 7837bee..78770a5 100644
+index 7837bee..455f4b9 100644
 --- a/resources/Choices
 +++ b/resources/Choices
 @@ -4,10 +4,15 @@
@@ -311,13 +448,20 @@ index 7837bee..78770a5 100644
  
  # Memory is the main constraint: every cache has a bound.
  # 24 MB: NetSurf gives a quarter of this to decoded images, and at 4 MB
+@@ -68,4 +73,6 @@ min_reflow_period:200
+ # on-screen keyboard is the fallback when the system IME is unavailable.
+ fb_furniture_size:22
+ fb_toolbar_size:60
++# MuseMod v7: back, Windows, forward, stop, reload, URL, throbber, close
++fb_toolbar_layout:bwfsrutc
+ fb_osk:1
 diff --git a/resources/home-en.html b/resources/home-en.html
 new file mode 100644
-index 0000000..0efa33a
+index 0000000..efaeec1
 --- /dev/null
 +++ b/resources/home-en.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV Modern Browser · VitaSurf MuseMod v6</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV Modern Browser · VitaSurf MuseMod v7</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -332,20 +476,20 @@ index 0000000..0efa33a
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV Modern Browser</h1><p class="sub">VitaSurf MuseMod v6 · Modified build</p><p class="tag">Web pages · Web player · Multilingual</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV Modern Browser</h1><p class="sub">VitaSurf MuseMod v7 · Modified build</p><p class="tag">Web pages · Web player · Multilingual</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="en"><input type="text" name="q" placeholder="Search keywords"> <input type="submit" value="Search"></form><p class="hint">Press Triangle for an address, or search here</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing Search</b><span>Search without verification</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>May ask to verify</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>Video site</span></a><a class="card" href="https://en.m.wikipedia.org/wiki/PlayStation_Vita"><b>Wikipedia</b><span>Look it up</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS test</span></a></div>
 +<div class="box"><h2>Complete features</h2><ul><li>Address and search: Triangle to enter, Square to reload, L/R back/forward</li><li>Bookmarks, history, downloads, settings, zoom: press Start for the menu</li><li>Touch: tap, drag to scroll, pinch to zoom; D-pad moves focus</li><li>Modern web: JavaScript, WebAssembly, CSS, images, forms, cookies</li></ul></div>
 +<div class="box"><h2>Web player test</h2><p>Press play to test MP4. MP4/MP3/AAC/WAV and WebM/Ogg as supported upstream. DRM video does not play.</p><video controls preload="none" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video></div>
-+<div class="box"><h2>Google verification</h2><ul><li>On a verification page: let it finish loading, then tap the checkbox; if the box is empty, wait a few seconds or press Square to reload</li><li>Text too large and cut off: pinch to zoom out, or set Start menu Zoom back to 100%</li><li>Turn on Phone layouts in Settings; try Ask for mobile sites for a layout that fits the screen</li><li>Verification may not complete: this engine may not finish Google verification; use Bing search above, no verification needed</li></ul></div><p class="note">As many websites as possible; not every site is guaranteed. Large sites may be slow, fail to finish, or crash. Alpha build, v6 not yet tested on your PSV. Language choice is not saved; opens in Traditional Chinese. Based on VitaSurf / NetSurf, GPL-2.0.</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
++<div class="box"><h2>Google verification</h2><ul><li>On a verification page: let it finish loading, then tap the checkbox; if the box is empty, wait a few seconds or press Square to reload</li><li>Text too large and cut off: pinch to zoom out, or set Start menu Zoom back to 100%</li><li>Turn on Phone layouts in Settings; try Ask for mobile sites for a layout that fits the screen</li><li>Verification may not complete: this engine may not finish Google verification; use Bing search above, no verification needed</li></ul></div><p class="note">As many websites as possible; not every site is guaranteed. Large sites may be slow, fail to finish, or crash. Alpha build, v7 not yet tested on your PSV. Language choice is not saved; opens in Traditional Chinese. Based on VitaSurf / NetSurf, GPL-2.0.</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
 \ No newline at end of file
 diff --git a/resources/home-ja.html b/resources/home-ja.html
 new file mode 100644
-index 0000000..6ba331b
+index 0000000..cf25087
 --- /dev/null
 +++ b/resources/home-ja.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV モダンブラウザ · VitaSurf MuseMod v6</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV モダンブラウザ · VitaSurf MuseMod v7</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -360,20 +504,20 @@ index 0000000..6ba331b
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV モダンブラウザ</h1><p class="sub">VitaSurf MuseMod v6 · 改版</p><p class="tag">ウェブページ · ウェブプレーヤー · 多言語</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV モダンブラウザ</h1><p class="sub">VitaSurf MuseMod v7 · 改版</p><p class="tag">ウェブページ · ウェブプレーヤー · 多言語</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="ja"><input type="text" name="q" placeholder="検索キーワード"> <input type="submit" value="検索"></form><p class="hint">アドレスは △、ここでは検索できます</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing 検索</b><span>認証なしで検索</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>認証が出る場合あり</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>動画サイト</span></a><a class="card" href="https://ja.m.wikipedia.org/wiki/PlayStation_Vita"><b>ウィキペディア</b><span>調べる</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS テスト</span></a></div>
 +<div class="box"><h2>完整な機能</h2><ul><li>アドレスと検索：△ 入力、□ 再読み込み、L/R 戻る／進む</li><li>ブックマーク、履歴、ダウンロード、設定、ズーム：Start メニュー</li><li>タッチ：タップ、ドラッグ、ピンチズーム；方向キーでフォーカス</li><li>モダンウェブ：JavaScript、WebAssembly、CSS、画像、フォーム、Cookie</li></ul></div>
 +<div class="box"><h2>ウェブプレーヤーテスト</h2><p>再生ボタンで MP4 をテスト。MP4／MP3／AAC／WAV、WebM／Ogg（上流対応範囲）。DRM 動画は再生できません。</p><video controls preload="none" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video></div>
-+<div class="box"><h2>Google 認証</h2><ul><li>認証ページ：読み込み終わってからチェックボックスをタップ；空なら数秒待つか □ で再読み込み</li><li>文字が大きく切れる：ピンチで縮小、または Start メニュー Zoom を 100% に戻す</li><li>Settings で Phone layouts をオン；Ask for mobile sites も試すと画面に合いやすい</li><li>認証を完了できない場合があります：このエンジンでは Google 認証が終わらないことがあります；検索は上の Bing を使ってください</li></ul></div><p class="note">できるだけ多くのサイトに対応しますが、全サイト保証ではありません。大きなサイトは遅い・読み込み切れない・落ちる場合があります。Alpha 版、v6 はあなたの PSV では未テスト。言語選択は保存されず、繁體中文で開きます。VitaSurf / NetSurf ベース、GPL-2.0。</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
++<div class="box"><h2>Google 認証</h2><ul><li>認証ページ：読み込み終わってからチェックボックスをタップ；空なら数秒待つか □ で再読み込み</li><li>文字が大きく切れる：ピンチで縮小、または Start メニュー Zoom を 100% に戻す</li><li>Settings で Phone layouts をオン；Ask for mobile sites も試すと画面に合いやすい</li><li>認証を完了できない場合があります：このエンジンでは Google 認証が終わらないことがあります；検索は上の Bing を使ってください</li></ul></div><p class="note">できるだけ多くのサイトに対応しますが、全サイト保証ではありません。大きなサイトは遅い・読み込み切れない・落ちる場合があります。Alpha 版、v7 はあなたの PSV では未テスト。言語選択は保存されず、繁體中文で開きます。VitaSurf / NetSurf ベース、GPL-2.0。</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
 \ No newline at end of file
 diff --git a/resources/home-zh-cn.html b/resources/home-zh-cn.html
 new file mode 100644
-index 0000000..ffa9f63
+index 0000000..4f91513
 --- /dev/null
 +++ b/resources/home-zh-cn.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 现代浏览器 · VitaSurf MuseMod v6</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 现代浏览器 · VitaSurf MuseMod v7</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -388,12 +532,12 @@ index 0000000..ffa9f63
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 现代浏览器</h1><p class="sub">VitaSurf MuseMod v6 · 自制改版</p><p class="tag">支持网页 · 网页播放器 · 多语言</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 现代浏览器</h1><p class="sub">VitaSurf MuseMod v7 · 自制改版</p><p class="tag">支持网页 · 网页播放器 · 多语言</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="zh-CN"><input type="text" name="q" placeholder="搜索关键词"> <input type="submit" value="搜索"></form><p class="hint">输入网址请按 △，或在这里搜索</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing 搜索</b><span>搜索网页（不用验证）</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>可能要验证</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>视频网站</span></a><a class="card" href="https://zh.m.wikipedia.org/wiki/PlayStation_Vita"><b>中文维基百科</b><span>查资料</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS 测试</span></a></div>
 +<div class="box"><h2>完整功能</h2><ul><li>网址与搜索：△ 输入、□ 刷新、L/R 上一页／下一页</li><li>书签、历史、下载、设置、缩放：按 Start 开菜单</li><li>触控：点按、拖动滚动、双指缩放；方向键移动焦点</li><li>现代网页：JavaScript、WebAssembly、CSS、图片、表单、Cookie</li></ul></div>
 +<div class="box"><h2>网页播放器测试</h2><p>点播放键测试 MP4。支持 MP4／MP3／AAC／WAV、WebM／Ogg（依上游）。DRM 视频不播。</p><video controls preload="none" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video></div>
-+<div class="box"><h2>Google 验证</h2><ul><li>出现验证页：等它载完，再点验证方框；方框空白先等几秒或按 □ 刷新</li><li>字太大被切掉：双指缩小，或 Start 菜单 Zoom 改回 100%</li><li>Settings 开 Phone layouts；Ask for mobile sites 可试开，版面较合屏幕</li><li>验证不一定能完成：这个引擎可能跑不完 Google 验证；搜索请用上面 Bing，不用验证</li></ul></div><p class="note">全部网页尽量支持，不能保证全部网站；大网站可能慢、载不完或死机。Alpha 版，v6 尚未在你的 PSV 实测。语言切换不会保存，打开默认繁体中文。基于 VitaSurf / NetSurf，GPL-2.0。</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
++<div class="box"><h2>Google 验证</h2><ul><li>出现验证页：等它载完，再点验证方框；方框空白先等几秒或按 □ 刷新</li><li>字太大被切掉：双指缩小，或 Start 菜单 Zoom 改回 100%</li><li>Settings 开 Phone layouts；Ask for mobile sites 可试开，版面较合屏幕</li><li>验证不一定能完成：这个引擎可能跑不完 Google 验证；搜索请用上面 Bing，不用验证</li></ul></div><p class="note">全部网页尽量支持，不能保证全部网站；大网站可能慢、载不完或死机。Alpha 版，v7 尚未在你的 PSV 实测。语言切换不会保存，打开默认繁体中文。基于 VitaSurf / NetSurf，GPL-2.0。</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
 \ No newline at end of file
 diff --git a/resources/jstest.html b/resources/jstest.html
 index 751c246..e7d5794 100644
@@ -418,7 +562,7 @@ index 751c246..e7d5794 100644
  off, every line below stays "not run".</p>
  
 diff --git a/resources/vitasurf.html b/resources/vitasurf.html
-index e3649fe..2c7c592 100644
+index e3649fe..477d840 100644
 --- a/resources/vitasurf.html
 +++ b/resources/vitasurf.html
 @@ -1,102 +1,21 @@
@@ -524,7 +668,7 @@ index e3649fe..2c7c592 100644
 -empty file named verbose in that folder for a detailed log.</p>
 -</body>
 -</html>
-+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 現代瀏覽器 · VitaSurf MuseMod v6</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 現代瀏覽器 · VitaSurf MuseMod v7</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -539,12 +683,12 @@ index e3649fe..2c7c592 100644
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 現代瀏覽器</h1><p class="sub">VitaSurf MuseMod v6 · 自製改版</p><p class="tag">支援網頁 · 網頁播放器 · 多語言</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 現代瀏覽器</h1><p class="sub">VitaSurf MuseMod v7 · 自製改版</p><p class="tag">支援網頁 · 網頁播放器 · 多語言</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="zh-TW"><input type="text" name="q" placeholder="搜尋關鍵字"> <input type="submit" value="搜尋"></form><p class="hint">輸入網址請按 △，或在這裡搜尋</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing 搜尋</b><span>搜尋網頁（不用驗證）</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>可能要驗證</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>影片網站</span></a><a class="card" href="https://zh.m.wikipedia.org/wiki/PlayStation_Vita"><b>中文維基百科</b><span>查資料</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS 測試</span></a></div>
 +<div class="box"><h2>完整功能</h2><ul><li>網址與搜尋：△ 輸入、□ 重新整理、L/R 上一頁／下一頁</li><li>書籤、歷史、下載、設定、縮放：按 Start 開選單</li><li>觸控：點按、拖動捲動、雙指縮放；方向鍵移動焦點</li><li>現代網頁：JavaScript、WebAssembly、CSS、圖片、表單、Cookie</li></ul></div>
 +<div class="box"><h2>網頁播放器測試</h2><p>點播放鍵測試 MP4。支援 MP4／MP3／AAC／WAV、WebM／Ogg（依上游）。DRM 影片不播。</p><video controls preload="none" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video></div>
-+<div class="box"><h2>Google 驗證</h2><ul><li>出現驗證頁：等它載完，再點驗證方框；方框空白先等幾秒或按 □ 重新整理</li><li>字太大被切掉：雙指縮小，或 Start 選單 Zoom 改回 100%</li><li>Settings 開 Phone layouts；Ask for mobile sites 可試開，版面較合螢幕</li><li>驗證不一定能完成：這個引擎可能跑不完 Google 驗證；搜尋請用上面 Bing，不用驗證</li></ul></div><p class="note">全部網頁盡量支援，不能保證全部網站；大網站可能慢、載不完或當機。Alpha 版，v6 尚未在你的 PSV 實測。選單語言在設定切換並保存。基於 VitaSurf / NetSurf，GPL-2.0。</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
++<div class="box"><h2>Google 驗證</h2><ul><li>出現驗證頁：等它載完，再點驗證方框；方框空白先等幾秒或按 □ 重新整理</li><li>字太大被切掉：雙指縮小，或 Start 選單 Zoom 改回 100%</li><li>Settings 開 Phone layouts；Ask for mobile sites 可試開，版面較合螢幕</li><li>驗證不一定能完成：這個引擎可能跑不完 Google 驗證；搜尋請用上面 Bing，不用驗證</li></ul></div><p class="note">全部網頁盡量支援，不能保證全部網站；大網站可能慢、載不完或當機。Alpha 版，v7 尚未在你的 PSV 實測。選單語言在設定切換並保存。基於 VitaSurf / NetSurf，GPL-2.0。</p><p><a href="file:///resources/jstest.html">JavaScript test</a> · <a href="about:welcome">NetSurf</a> · <a href="about:config">Config</a></p></div></body></html>
 \ No newline at end of file
 diff --git a/tests/js/hidden-iframe-loads.html b/tests/js/hidden-iframe-loads.html
 new file mode 100644
@@ -849,7 +993,7 @@ index b536901..704b65c 100644
  enum direction { DIR_UP, DIR_DOWN, DIR_LEFT, DIR_RIGHT };
  
 diff --git a/vita/input/vita_menu.c b/vita/input/vita_menu.c
-index 356cd9a..51adaa6 100644
+index 356cd9a..ef91ecd 100644
 --- a/vita/input/vita_menu.c
 +++ b/vita/input/vita_menu.c
 @@ -49,6 +49,7 @@
@@ -1125,6 +1269,33 @@ index 356cd9a..51adaa6 100644
  	}
  }
  
+@@ -2141,6 +2150,12 @@ bool vita_menu_open_files(void)
+ 	return open_view(VIEW_FILES);
+ }
+ 
++/* exported interface documented in vita_menu.h */
++bool vita_menu_open_windows(void)
++{
++	return open_view(VIEW_WINDOWS);
++}
++
+ void vita_menu_toggle(void)
+ {
+ 	if (vita_settings_is_open()) {
+diff --git a/vita/input/vita_menu.h b/vita/input/vita_menu.h
+index e1a9d21..1caeee5 100644
+--- a/vita/input/vita_menu.h
++++ b/vita/input/vita_menu.h
+@@ -34,6 +34,9 @@ void vita_menu_open_at_settings(void);
+ /** Show the files vita_picker.c lists, for the user to choose from. */
+ bool vita_menu_open_files(void);
+ 
++/** Show the windows list (MuseMod toolbar Windows button). */
++bool vita_menu_open_windows(void);
++
+ /** The most values a field may offer. */
+ #define VITA_SUGGEST_MAX 200
+ 
 diff --git a/vita/input/vita_settings.c b/vita/input/vita_settings.c
 index 48cf1b4..ac5b353 100644
 --- a/vita/input/vita_settings.c
@@ -1340,3 +1511,15 @@ index 48cf1b4..ac5b353 100644
  		fbtk_set_text(w, head);
  	}
  
+diff --git a/vita/netsurf/Makefile.config b/vita/netsurf/Makefile.config
+index dd25909..629bba7 100644
+--- a/vita/netsurf/Makefile.config
++++ b/vita/netsurf/Makefile.config
+@@ -116,6 +116,7 @@ override FB_IMAGE_right_arrow := $(VITASURF_ICONS)/forward.png
+ override FB_IMAGE_reload := $(VITASURF_ICONS)/reload.png
+ override FB_IMAGE_stop_image := $(VITASURF_ICONS)/stop.png
+ override FB_IMAGE_history_image := $(VITASURF_ICONS)/history.png
++override FB_IMAGE_windows_image := $(VITASURF_ICONS)/windows.png
+ override FB_IMAGE_left_arrow_g := $(VITASURF_ICONS)/back_g.png
+ override FB_IMAGE_right_arrow_g := $(VITASURF_ICONS)/forward_g.png
+ override FB_IMAGE_reload_g := $(VITASURF_ICONS)/reload_g.png

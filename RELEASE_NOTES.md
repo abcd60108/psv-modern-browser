@@ -1,3 +1,34 @@
+# VitaSurf MuseMod v7
+
+Asset: `VitaSurf-MuseMod-v7.vpk`
+Size: 21996562 bytes (21.0 MiB)
+SHA-256: 95bee2c16d0be96687274dbdb7c71b5f30faed4b542fb885e669134d454c34cb
+
+## 繁體中文
+- 工具列第二個圖示改放**視窗**：原本的本機歷史樹狀圖示拿掉，換成視窗圖示，點下去開視窗清單（與主選單「視窗（1）」同一個畫面，可切換／開新視窗）。歷史紀錄還在 Start 主選單裡。
+- 其他工具列按鈕不變：上一頁、下一頁、停止、重新整理、網址列。版面 `bwfsrutc`，觸控範圍與其他按鈕同寬。
+- 名稱 VitaSurf MuseMod、v4 Google 驗證正常、v5 語言切換、選單多語言、Bing 搜尋維持。Title ID `VSRF00001`，覆蓋 v6 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v7 視窗按鈕尚未在真實 PSV 實測；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- 工具栏第二个图标改放**窗口**：原来的本地历史树状图标拿掉，换成窗口图标，点下去开窗口列表（与主菜单「窗口（1）」同一个画面，可切换／开新窗口）。历史记录还在 Start 主菜单里。
+- 其他工具栏按钮不变：上一页、下一页、停止、刷新、地址栏。版面 `bwfsrutc`，触控范围与其他按钮同宽。
+- 名称 VitaSurf MuseMod、v4 Google 验证正常、v5 语言切换、菜单多语言、Bing 搜索维持。Title ID `VSRF00001`，覆盖 v6 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v7 窗口按钮尚未在真实 PSV 实测；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- Toolbar second button is now **Windows**: the local-history tree icon is replaced by a windows icon; tapping it opens the windows list (same screen as main-menu "Windows (1)", switch/open new window). History remains in the Start main menu.
+- Other toolbar buttons unchanged: back, forward, stop, reload, address bar. Layout `bwfsrutc`, same touch width as other buttons.
+- VitaSurf MuseMod name, v4 Google verification normal, v5 language switching, multilingual menus and Bing search unchanged. Title ID `VSRF00001`, installs over v6 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v7 Windows button not yet tested on a real PSV. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v6
 
 Asset: `VitaSurf-MuseMod-v6.vpk`
