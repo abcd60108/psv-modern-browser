@@ -1,3 +1,37 @@
+# VitaSurf MuseMod v19
+
+Asset: `VitaSurf-MuseMod-v19.vpk`
+Size: 22030420 bytes (21.0 MiB)
+SHA-256: cd211b2672866707bb98b9d4bd0a56e3daabb89ba431b5e112210e9726279f6e
+
+## 繁體中文
+- **電腦版／手機版切換**：主選單「網站版面：手機版／電腦版」與設定 > 頁面「電腦版／手機版」，四語、保存、切換重新載入目前頁面。預設手機版 PSV 身分（Google 登入照 PSV 修不變）；電腦版用桌面身分 `Mozilla/5.0 (X11; Linux x86_64) VitaSurf MuseMod`、Sec-CH-UA-Mobile ?0、1280 CSS 寬版面縮放符合螢幕，navigator 一致。
+- **本地時間同步**：本地時間跟系統時區（Asia/Taipei UTC+8），JS Date／Intl 跟著（之前跟 UTC）。設定 > 網路與工具「本地時間同步」顯示本地時間、時區、和網路時間差秒數；差太多會警告，時鐘不準憑證會失效。程式不能直接改系統時鐘，校正去 PSV 設定 > 日期與時間 > 透過網際網路設定。
+- **記憶體加一點、不要超過**：堆積保留 32→24 MB（堆積多約 8 MB，備用 176→192 MB）、記憶體快取 24→32 MB（圖片約 6→8 MB）、fetchers 24→32／每主機 6→8、JS 上限 96→112 MB 起（封頂 160 MB）。全部有硬上限，壓力時先回收，不超過 PSV 512 MB。載入要順。
+- 版本 **19.00**，首頁 v19。憑證、驗證碼、多語言、Bing、視窗、卡修復、無橫幅圈圈會動無 X 維持。Title ID `VSRF00001` 覆蓋 v18 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v19 尚未在真實 PSV 實測；全部網站不能保證，DRM 不播，Alpha，Google 登入未保證。
+
+## 简体中文
+- **电脑版／手机版切换**：主菜单「网站版面：手机版／电脑版」与设置 > 页面「电脑版／手机版」，四语、保存、切换重新载入当前页面。默认手机版 PSV 身份（Google 登录照 PSV 修不变）；电脑版用桌面身份、Sec-CH-UA-Mobile ?0、1280 CSS 宽版面缩放符合屏幕，navigator 一致。
+- **本地时间同步**：本地时间跟系统时区（Asia/Taipei UTC+8），JS Date／Intl 跟着。设置 > 网络与工具「本地时间同步」显示本地时间、时区、和网络时间差秒数；差太多警告，时钟不准证书会失效。程序不能直接改系统时钟，校正去 PSV 设置 > 日期与时间 > 通过互联网设置。
+- **内存加一点、不要超过**：堆保留 32→24 MB、内存缓存 24→32 MB、fetchers 24→32／每主机 6→8、JS 上限 96→112 MB 起（封顶 160 MB），全部硬上限，不超过 PSV 512 MB。
+- 版本 **19.00**，首页 v19。证书、验证码、多语言、Bing、窗口、卡修复维持。Title ID `VSRF00001` 覆盖 v18 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v19 尚未在真实 PSV 实测；全部网站不能保证，DRM 不播，Alpha，Google 登录未保证。
+
+## English
+- **Desktop / mobile site switching**: main menu "Site: Mobile/Desktop" and Settings > Pages, four languages, persisted, reloads the current page. Default mobile PSV identity (Google sign-in fix unchanged); desktop uses `Mozilla/5.0 (X11; Linux x86_64) VitaSurf MuseMod`, Sec-CH-UA-Mobile ?0, 1280 CSS layout fitted to screen, consistent navigator.
+- **Local time sync**: local time follows the system zone (Asia/Taipei UTC+8); JS Date/Intl follow (previously UTC). Settings > Network and Tools show local time, zone, and offset vs network time; large offset warns (wrong clock breaks certificates). The app cannot set the system clock; correct it in PSV Settings > Date & Time > Set via Internet.
+- **A little more memory, capped**: heap reserve 32→24 MB, memory cache 24→32 MB, fetchers 24→32 (8/host), JS limit from 96→112 MB capped at 160 MB. Hard caps throughout, within the PSV 512 MB.
+- Version **19.00**, home v19. Certificates, captcha, multilingual UI, Bing, windows, lag fix unchanged. Title ID `VSRF00001`, installs over v18 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v19 not yet tested on a real PSV; not all websites guaranteed; DRM does not play; alpha; Google login not guaranteed.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v18
 
 Asset: `VitaSurf-MuseMod-v18.vpk`
