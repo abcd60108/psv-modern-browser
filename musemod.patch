@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index ac44e23..b2da54d 100644
+index ac44e23..e465865 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -21,11 +21,11 @@ if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
@@ -7,7 +7,7 @@ index ac44e23..b2da54d 100644
  endif()
  
 -project(VitaSurf VERSION 0.1.0 LANGUAGES C CXX)
-+project(VitaSurf VERSION 22.0.0 LANGUAGES C CXX)
++project(VitaSurf VERSION 23.0.0 LANGUAGES C CXX)
  
  include("${VITASDK}/share/vita.cmake" REQUIRED)
  
@@ -3994,6 +3994,103 @@ index 0000000..2fc4f1a
 + 	float d, dw, lw, s, f;
 + 
 + 	/* at 100 the meta is not read, as a desktop browser does not;
+diff --git a/patches/1027-netsurf-log-filter-type-guard.patch b/patches/1027-netsurf-log-filter-type-guard.patch
+new file mode 100644
+index 0000000..07883cc
+--- /dev/null
++++ b/patches/1027-netsurf-log-filter-type-guard.patch
+@@ -0,0 +1,19 @@
++--- a/utils/log.c
+++++ b/utils/log.c
++@@ -289,10 +289,16 @@
++ nslog_set_filter_by_options(void)
++ {
++-	if (verbose_log)
++-		return nslog_set_filter(nsoption_charp(verbose_filter));
++-	else
++-		return nslog_set_filter(nsoption_charp(log_filter));
+++	/* MuseMod v22: never treat a non-string option value as a
+++	 * filter string. A stale object compiled before an option was
+++	 * inserted read a sys_colour value (0x8b1a55) as the filter
+++	 * pointer and crashed in strlen at startup (C2-12828-1). */
+++	enum nsoption_e entry = verbose_log ? NSOPTION_verbose_filter
+++					    : NSOPTION_log_filter;
+++	if (nsoptions == NULL || nsoptions[entry].type != OPTION_STRING || nsoptions[entry].value.s == NULL)
+++		return nslog_set_filter("(level:WARNING || cat:jserrors)");
+++	return nslog_set_filter(nsoptions[entry].value.s);
++ }
+diff --git a/patches/1028-netsurf-google-signin-switch.patch b/patches/1028-netsurf-google-signin-switch.patch
+new file mode 100644
+index 0000000..9e9535c
+--- /dev/null
++++ b/patches/1028-netsurf-google-signin-switch.patch
+@@ -0,0 +1,66 @@
++diff --git a/vita/input/vita_menu.c b/vita/input/vita_menu.c
++index 7c71d59..e9e99f0 100644
++--- a/vita/input/vita_menu.c
+++++ b/vita/input/vita_menu.c
++@@ -787,8 +787,17 @@ static void go_home(void)
++ void vita_menu_reload_current(void)
++ {
++ 	struct gui_window *gw = vita_input_window();
++-	if (gw != NULL && gw->bw != NULL)
+++	if (gw != NULL && gw->bw != NULL) {
+++		/* MuseMod v23: browser_window_reload refuses while a page
+++		 * is still loading, so a desktop/mobile switch during
+++		 * Processing appeared to do nothing. Stop first, then
+++		 * reload with the new mode/UA/layout. */
+++		if (browser_window_stop_available(gw->bw))
+++			browser_window_stop(gw->bw);
+++		vita_log("menu: reload site mode %s",
+++			 nsoption_bool(desktop_site) ? "desktop" : "mobile");
++ 		browser_window_reload(gw->bw, true);
+++	}
++ }
++ 
++ /** The current page's URL as a string, or NULL for local pages. */
++diff --git a/vita/js/prelude.js b/vita/js/prelude.js
++index be0a792..87a2e05 100644
++--- a/vita/js/prelude.js
+++++ b/vita/js/prelude.js
++@@ -3355,12 +3355,12 @@ W.localStorage=new Storage();W.sessionStorage=new Storage();
++ })();
++ /* performance is made in performance.js; it measures from here */
++ var t0=Date.now();NV.__vitaT0=t0;NV.__vitaHr0=typeof NV.__vitaNow==='function'?NV.__vitaNow():0;
++-(function(){var l=String(typeof NV.__vitaLanguages==='function'?NV.__vitaLanguages():'en-US,en').split(',').map(function(t){return t.trim();}).filter(Boolean);if(!l.length)l=['en-US','en'];navigator.language=l[0];navigator.languages=Object.freeze(l);})();navigator.cookieEnabled=true;navigator.webdriver=false;navigator.onLine=true;navigator.doNotTrack=null;navigator.maxTouchPoints=1;/* Chrome's vendor where the user agent is Chrome's (VitaSurf) */navigator.vendor=(function(){try{return / Chrome\/[0-9]/.test(String(navigator.userAgent))?'Google Inc.':'';}catch(e){return '';}})();/* Client hints where the user chose the Chrome identity in Settings
+++(function(){var l=String(typeof NV.__vitaLanguages==='function'?NV.__vitaLanguages():'en-US,en').split(',').map(function(t){return t.trim();}).filter(Boolean);if(!l.length)l=['en-US','en'];navigator.language=l[0];navigator.languages=Object.freeze(l);})();navigator.cookieEnabled=true;navigator.webdriver=false;navigator.onLine=true;navigator.doNotTrack=null;navigator.maxTouchPoints=2;/* front panel, two points tracked (VitaSurf MuseMod v23) *//* Chrome's vendor where the user agent is Chrome's (VitaSurf) */navigator.vendor=(function(){try{return / Chrome\/[0-9]/.test(String(navigator.userAgent))?'Google Inc.':'';}catch(e){return '';}})();/* Client hints where the user chose the Chrome identity in Settings
++    (VitaSurf MuseMod): a Chrome user agent without userAgentData is a
++    contradiction sign-in pages check. Firefox/honest identities have
++    none, as those browsers do not send it. */
++ (function(){try{var m=/ Chrome\/(\d+)/.exec(String(navigator.userAgent));if(!m)return;var v=m[1];var brands=Object.freeze([{brand:'Chromium',version:v},{brand:'Google Chrome',version:v},{brand:'Not_A Brand',version:'24'}]);navigator.userAgentData={brands:brands,mobile:true,platform:'Android',getHighEntropyValues:function(hints){var out={brands:brands,mobile:true,platform:'Android'};var all={architecture:'arm',bitness:'64',formFactors:['Mobile'],fullVersionList:brands.map(function(b){return{brand:b.brand,version:b.version+'.0.0.0'};}),model:'',platformVersion:'10.0.0',uaFullVersion:v+'.0.0.0',wow64:false};(hints||[]).forEach(function(h){if(h in all)out[h]=all[h];});return Promise.resolve(out);},toJSON:function(){return{brands:brands,mobile:true,platform:'Android'};}};}catch(e){}})();
++-navigator.hardwareConcurrency=1;navigator.sendBeacon=function(url){if(!arguments.length)throw new TypeError("Failed to execute 'sendBeacon' on 'Navigator': 1 argument required, but only 0 present.");return beacon(String(url),arguments[1]);};navigator.javaEnabled=function(){return false;};
+++navigator.hardwareConcurrency=4;navigator.deviceMemory=0.5;/* PSV: quad-core Cortex-A9, 512MB RAM (MuseMod v23) */navigator.sendBeacon=function(url){if(!arguments.length)throw new TypeError("Failed to execute 'sendBeacon' on 'Navigator': 1 argument required, but only 0 present.");return beacon(String(url),arguments[1]);};navigator.javaEnabled=function(){return false;};
++ location.reload=function(){if(navAsk('reload',location.href,{}))return;if(location.href.indexOf('#')>=0&&NV.__vitaReload)NV.__vitaReload();else location.href=location.href;};
++ ['protocol','host','hostname','port','pathname','search','hash','origin'].forEach(function(k){Object.defineProperty(location,k,{configurable:true,get:function(){var h=location.href,m=h.match(/^([a-z][a-z0-9+.-]*:)\/\/((\[[^\]]*\]|[^\/:?#]*)(?::(\d+))?)([^?#]*)(\?[^#]*)?(#.*)?/i);if(!m){
++  /* about:blank, or a blob's, whose origin is that of the page that made it */
++diff --git a/vita/js/qjs.c b/vita/js/qjs.c
++index a99e641..5478758 100644
++--- a/vita/js/qjs.c
+++++ b/vita/js/qjs.c
++@@ -2058,7 +2058,18 @@ static void qjs_report_exception_src(JSContext *ctx, const char *name,
++ 	}
++ 	msg = JS_ToCString(ctx, exc);
++ 
++-	vita_log("qjs: uncaught %s", msg != NULL ? msg : "(error)");
+++	/* MuseMod v23 sign-in diagnostics: tag Google sign-in errors
+++	 * so log.txt shows exactly what BotGuard/WebLite hit. */
+++	{
+++		jsthread *th = JS_GetContextOpaque(ctx);
+++		nsurl *page = th != NULL ? own_address(th) : NULL;
+++		const char *host = page != NULL ? nsurl_access(page) : NULL;
+++		if (host != NULL && strstr(host, "://accounts.google.com/") != NULL)
+++			vita_log("google-signin: uncaught %s",
+++				 msg != NULL ? msg : "(error)");
+++		else
+++			vita_log("qjs: uncaught %s", msg != NULL ? msg : "(error)");
+++	}
++ 	if (msg != NULL) {
++ 		JS_FreeCString(ctx, msg);
++ 	}
 diff --git a/resources/Choices b/resources/Choices
 index 7837bee..9899a85 100644
 --- a/resources/Choices
@@ -4043,11 +4140,11 @@ index 7837bee..9899a85 100644
  fb_osk:1
 diff --git a/resources/home-en.html b/resources/home-en.html
 new file mode 100644
-index 0000000..3b05d9a
+index 0000000..32e903e
 --- /dev/null
 +++ b/resources/home-en.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV Modern Browser · VitaSurf MuseMod v22</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV Modern Browser · VitaSurf MuseMod v23</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -4062,7 +4159,7 @@ index 0000000..3b05d9a
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV Modern Browser</h1><p class="sub">VitaSurf MuseMod v22 · Modified build</p><p class="tag">Web pages · Web player · Multilingual</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV Modern Browser</h1><p class="sub">VitaSurf MuseMod v23 · Modified build</p><p class="tag">Web pages · Web player · Multilingual</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="en"><input type="text" name="q" placeholder="Search keywords"> <input type="submit" value="Search"></form><p class="hint">Press Triangle for an address, or search here</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing Search</b><span>Search without verification</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>May ask to verify</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>Video site</span></a><a class="card" href="https://en.m.wikipedia.org/wiki/PlayStation_Vita"><b>Wikipedia</b><span>Look it up</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS test</span></a></div>
 +<div class="box"><h2>Complete features</h2><ul><li>Address and search: Triangle to enter, Square to reload, L/R back/forward</li><li>Bookmarks, history, downloads, settings, zoom: press Start for the menu</li><li>Touch: tap, drag to scroll, pinch to zoom; D-pad moves focus</li><li>Modern web: JavaScript, WebAssembly, CSS, images, forms, cookies</li></ul></div>
@@ -4071,11 +4168,11 @@ index 0000000..3b05d9a
 \ No newline at end of file
 diff --git a/resources/home-ja.html b/resources/home-ja.html
 new file mode 100644
-index 0000000..41d9eba
+index 0000000..f33b6ea
 --- /dev/null
 +++ b/resources/home-ja.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV モダンブラウザ · VitaSurf MuseMod v22</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV モダンブラウザ · VitaSurf MuseMod v23</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -4090,7 +4187,7 @@ index 0000000..41d9eba
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV モダンブラウザ</h1><p class="sub">VitaSurf MuseMod v22 · 改版</p><p class="tag">ウェブページ · ウェブプレーヤー · 多言語</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV モダンブラウザ</h1><p class="sub">VitaSurf MuseMod v23 · 改版</p><p class="tag">ウェブページ · ウェブプレーヤー · 多言語</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="ja"><input type="text" name="q" placeholder="検索キーワード"> <input type="submit" value="検索"></form><p class="hint">アドレスは △、ここでは検索できます</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing 検索</b><span>認証なしで検索</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>認証が出る場合あり</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>動画サイト</span></a><a class="card" href="https://ja.m.wikipedia.org/wiki/PlayStation_Vita"><b>ウィキペディア</b><span>調べる</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS テスト</span></a></div>
 +<div class="box"><h2>完整な機能</h2><ul><li>アドレスと検索：△ 入力、□ 再読み込み、L/R 戻る／進む</li><li>ブックマーク、履歴、ダウンロード、設定、ズーム：Start メニュー</li><li>タッチ：タップ、ドラッグ、ピンチズーム；方向キーでフォーカス</li><li>モダンウェブ：JavaScript、WebAssembly、CSS、画像、フォーム、Cookie</li></ul></div>
@@ -4099,11 +4196,11 @@ index 0000000..41d9eba
 \ No newline at end of file
 diff --git a/resources/home-zh-cn.html b/resources/home-zh-cn.html
 new file mode 100644
-index 0000000..6e142f6
+index 0000000..0b99e95
 --- /dev/null
 +++ b/resources/home-zh-cn.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 现代浏览器 · VitaSurf MuseMod v22</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 现代浏览器 · VitaSurf MuseMod v23</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -4118,7 +4215,7 @@ index 0000000..6e142f6
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 现代浏览器</h1><p class="sub">VitaSurf MuseMod v22 · 自制改版</p><p class="tag">支持网页 · 网页播放器 · 多语言</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 现代浏览器</h1><p class="sub">VitaSurf MuseMod v23 · 自制改版</p><p class="tag">支持网页 · 网页播放器 · 多语言</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="zh-CN"><input type="text" name="q" placeholder="搜索关键词"> <input type="submit" value="搜索"></form><p class="hint">输入网址请按 △，或在这里搜索</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing 搜索</b><span>搜索网页（不用验证）</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>可能要验证</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>视频网站</span></a><a class="card" href="https://zh.m.wikipedia.org/wiki/PlayStation_Vita"><b>中文维基百科</b><span>查资料</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS 测试</span></a></div>
 +<div class="box"><h2>完整功能</h2><ul><li>网址与搜索：△ 输入、□ 刷新、L/R 上一页／下一页</li><li>书签、历史、下载、设置、缩放：按 Start 开菜单</li><li>触控：点按、拖动滚动、双指缩放；方向键移动焦点</li><li>现代网页：JavaScript、WebAssembly、CSS、图片、表单、Cookie</li></ul></div>
@@ -4148,7 +4245,7 @@ index 751c246..e7d5794 100644
  off, every line below stays "not run".</p>
  
 diff --git a/resources/vitasurf.html b/resources/vitasurf.html
-index e3649fe..758d847 100644
+index e3649fe..435a9e8 100644
 --- a/resources/vitasurf.html
 +++ b/resources/vitasurf.html
 @@ -1,102 +1,21 @@
@@ -4254,7 +4351,7 @@ index e3649fe..758d847 100644
 -empty file named verbose in that folder for a detailed log.</p>
 -</body>
 -</html>
-+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 現代瀏覽器 · VitaSurf MuseMod v22</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 現代瀏覽器 · VitaSurf MuseMod v23</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -4269,7 +4366,7 @@ index e3649fe..758d847 100644
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 現代瀏覽器</h1><p class="sub">VitaSurf MuseMod v22 · 自製改版</p><p class="tag">支援網頁 · 網頁播放器 · 多語言</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 現代瀏覽器</h1><p class="sub">VitaSurf MuseMod v23 · 自製改版</p><p class="tag">支援網頁 · 網頁播放器 · 多語言</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="zh-TW"><input type="text" name="q" placeholder="搜尋關鍵字"> <input type="submit" value="搜尋"></form><p class="hint">輸入網址請按 △，或在這裡搜尋</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing 搜尋</b><span>搜尋網頁（不用驗證）</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>可能要驗證</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>影片網站</span></a><a class="card" href="https://zh.m.wikipedia.org/wiki/PlayStation_Vita"><b>中文維基百科</b><span>查資料</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS 測試</span></a></div>
 +<div class="box"><h2>完整功能</h2><ul><li>網址與搜尋：△ 輸入、□ 重新整理、L/R 上一頁／下一頁</li><li>書籤、歷史、下載、設定、縮放：按 Start 開選單</li><li>觸控：點按、拖動捲動、雙指縮放；方向鍵移動焦點</li><li>現代網頁：JavaScript、WebAssembly、CSS、圖片、表單、Cookie</li></ul></div>
@@ -5061,7 +5158,7 @@ index b536901..938cc6b 100644
  
  struct browser_window *vita_window_nth(int i)
 diff --git a/vita/input/vita_menu.c b/vita/input/vita_menu.c
-index 356cd9a..7c71d59 100644
+index 356cd9a..e9e99f0 100644
 --- a/vita/input/vita_menu.c
 +++ b/vita/input/vita_menu.c
 @@ -39,6 +39,7 @@
@@ -5198,21 +5295,30 @@ index 356cd9a..7c71d59 100644
  	fputs("<style>\n"
  	      ".wf{font-size:12px}\n"
  	      ".r{margin:0 0 6px 0}\n"
-@@ -772,6 +784,13 @@ static void go_home(void)
+@@ -772,6 +784,22 @@ static void go_home(void)
  	   nsoption_charp(homepage_url) : GUIDE_URL);
  }
  
 +void vita_menu_reload_current(void)
 +{
 +	struct gui_window *gw = vita_input_window();
-+	if (gw != NULL && gw->bw != NULL)
++	if (gw != NULL && gw->bw != NULL) {
++		/* MuseMod v23: browser_window_reload refuses while a page
++		 * is still loading, so a desktop/mobile switch during
++		 * Processing appeared to do nothing. Stop first, then
++		 * reload with the new mode/UA/layout. */
++		if (browser_window_stop_available(gw->bw))
++			browser_window_stop(gw->bw);
++		vita_log("menu: reload site mode %s",
++			 nsoption_bool(desktop_site) ? "desktop" : "mobile");
 +		browser_window_reload(gw->bw, true);
++	}
 +}
 +
  /** The current page's URL as a string, or NULL for local pages. */
  static char *current_url(void)
  {
-@@ -1147,6 +1166,17 @@ static void activate(enum item item, int entry)
+@@ -1147,6 +1175,17 @@ static void activate(enum item item, int entry)
  	case ITEM_ZOOM:
  		show(VIEW_ZOOM);
  		break;
@@ -5230,7 +5336,7 @@ index 356cd9a..7c71d59 100644
  	case ITEM_SETTINGS:
  		/* the switches, by category (vita_settings.c): JavaScript,
  		 * images, dark mode, phone layouts, mobile sites, the cache
-@@ -1182,22 +1212,24 @@ static void activate(enum item item, int entry)
+@@ -1182,22 +1221,24 @@ static void activate(enum item item, int entry)
  		break;
  	}
  	case ITEM_WINDOWS:
@@ -5260,7 +5366,7 @@ index 356cd9a..7c71d59 100644
  		}
  		break;
  	case ITEM_CLOSE_WINDOW:
-@@ -1259,6 +1291,18 @@ static void activate(enum item item, int entry)
+@@ -1259,6 +1300,18 @@ static void activate(enum item item, int entry)
  			vita_sitetest_start();
  		}
  		break;
@@ -5279,7 +5385,7 @@ index 356cd9a..7c71d59 100644
  	case ITEM_LOG:
  		vita_menu_close();
  		if (write_log_page()) {
-@@ -1329,66 +1373,70 @@ static void item_label(enum item item, char *buf, size_t len)
+@@ -1329,66 +1382,70 @@ static void item_label(enum item item, char *buf, size_t len)
  
  	switch (item) {
  	case ITEM_BOOKMARKS:
@@ -5368,7 +5474,7 @@ index 356cd9a..7c71d59 100644
  		break;
  	case ITEM_WINDOWS: {
  		int n = 0;
-@@ -1396,76 +1444,88 @@ static void item_label(enum item item, char *buf, size_t len)
+@@ -1396,76 +1453,88 @@ static void item_label(enum item item, char *buf, size_t len)
  		while (vita_window_nth(n) != NULL) {
  			n++;
  		}
@@ -5449,12 +5555,12 @@ index 356cd9a..7c71d59 100644
  	case ITEM_LOG:
 -		snprintf(buf, len, "Log");
 +		snprintf(buf, len, "%s", vita_tr(VS_LOG));
-+		break;
+ 		break;
 +	case ITEM_TIME_SYNC: {
 +		char st[200];
 +		vita_time_sync_cached(st, sizeof(st));
 +		snprintf(buf, len, "%s: %.40s", vita_tr(VS_TIME_SYNC), st);
- 		break;
++		break;
 +	}
 +	case ITEM_CERT: {
 +		char st[200];
@@ -5477,7 +5583,7 @@ index 356cd9a..7c71d59 100644
  		break;
  	}
  }
-@@ -1473,7 +1533,10 @@ static void item_label(enum item item, char *buf, size_t len)
+@@ -1473,7 +1542,10 @@ static void item_label(enum item item, char *buf, size_t len)
  static void add_slot(enum item item, int entry, int column, int row,
  		     int columns)
  {
@@ -5489,7 +5595,7 @@ index 356cd9a..7c71d59 100644
  	int width = (MENU_WIDTH - (columns + 1) * MENU_PAD) / columns;
  
  	s->item = item;
-@@ -1493,7 +1556,8 @@ static void lay_out(void)
+@@ -1493,7 +1565,8 @@ static void lay_out(void)
  		ITEM_HOME, ITEM_WINDOWS,
  		ITEM_FIND, ITEM_ZOOM,
  		ITEM_SAVE_IMAGE, ITEM_FILES,
@@ -5499,7 +5605,7 @@ index 356cd9a..7c71d59 100644
  		ITEM_CLOSE, ITEM_QUIT
  	};
  	static const enum item zoom_items[] = {
-@@ -1502,7 +1566,7 @@ static void lay_out(void)
+@@ -1502,7 +1575,7 @@ static void lay_out(void)
  	static const enum item tools_items[] = {
  		ITEM_SET_HOME, ITEM_WIFI_LOGIN, ITEM_VIDEOS,
  		ITEM_SITE_TEST, ITEM_LOG,
@@ -5508,7 +5614,7 @@ index 356cd9a..7c71d59 100644
  		ITEM_BUTTONS, ITEM_BACK
  	};
  	const enum item *items = NULL;
-@@ -1587,7 +1651,7 @@ static void entry_label(int i, char *buf, size_t len)
+@@ -1587,7 +1660,7 @@ static void entry_label(int i, char *buf, size_t len)
  		char text[TITLE_BYTES + 8];
  
  		if (i == 0) {
@@ -5517,7 +5623,7 @@ index 356cd9a..7c71d59 100644
  			return;
  		}
  		shorten(text, sizeof(text), suggested[i - 1]);
-@@ -1608,7 +1672,7 @@ static void entry_label(int i, char *buf, size_t len)
+@@ -1608,7 +1681,7 @@ static void entry_label(int i, char *buf, size_t len)
  		char name[TITLE_BYTES + 8];
  
  		shorten(name, sizeof(name), title != NULL ? title :
@@ -5526,7 +5632,7 @@ index 356cd9a..7c71d59 100644
  		snprintf(buf, len, "%s%s", bw != NULL && bw->window ==
  			 vita_input_window() ? "> " : "", name);
  		return;
-@@ -1627,7 +1691,7 @@ static void entry_label(int i, char *buf, size_t len)
+@@ -1627,7 +1700,7 @@ static void entry_label(int i, char *buf, size_t len)
  		return;
  	}
  	if (view == VIEW_BOOKMARKS) {
@@ -5535,7 +5641,7 @@ index 356cd9a..7c71d59 100644
  			bookmarks[i - 1].title);
  	} else if (view == VIEW_HISTORY) {
  		shorten(buf, len, history[i].title != NULL ? history[i].title :
-@@ -1642,10 +1706,11 @@ static void entry_label(int i, char *buf, size_t len)
+@@ -1642,10 +1715,11 @@ static void entry_label(int i, char *buf, size_t len)
  
  static void heading_label(char *buf, size_t len)
  {
@@ -5551,7 +5657,7 @@ index 356cd9a..7c71d59 100644
  
  	if (view == VIEW_FILES) {
  		size_t n;
-@@ -1653,23 +1718,30 @@ static void heading_label(char *buf, size_t len)
+@@ -1653,23 +1727,30 @@ static void heading_label(char *buf, size_t len)
  		vita_picker_heading(buf, len);
  		n = strlen(buf);
  		if (page_count() > 1 && n < len) {
@@ -5591,7 +5697,7 @@ index 356cd9a..7c71d59 100644
  	}
  }
  
-@@ -1793,8 +1865,8 @@ static bool build(void)
+@@ -1793,8 +1874,8 @@ static bool build(void)
  
  /* what a prompt asks: a heading, or none, over its buttons */
  struct prompt {
@@ -5602,7 +5708,7 @@ index 356cd9a..7c71d59 100644
  	int n;
  	fbtk_widget_t *window;
  	fbtk_widget_t *text;		/* the heading's */
-@@ -1807,22 +1879,22 @@ enum {
+@@ -1807,22 +1888,22 @@ enum {
  	PROMPT_COUNT
  };
  static struct prompt prompts[PROMPT_COUNT] = {
@@ -5640,7 +5746,7 @@ index 356cd9a..7c71d59 100644
  };
  
  static struct prompt *asking; /* the prompt on the screen, or NULL */
-@@ -1903,7 +1975,7 @@ static void prompt_show(struct prompt *p)
+@@ -1903,7 +1984,7 @@ static void prompt_show(struct prompt *p)
  {
  	bool dark = nsoption_bool(prefer_dark_mode);
  	colour bg = dark ? COLOUR_DARK_BG : COLOUR_BG;
@@ -5649,7 +5755,7 @@ index 356cd9a..7c71d59 100644
  	int height = top + p->n * PROMPT_ROW + MENU_PAD;
  	int i;
  
-@@ -1919,7 +1991,7 @@ static void prompt_show(struct prompt *p)
+@@ -1919,7 +2000,7 @@ static void prompt_show(struct prompt *p)
  		if (p->window == NULL) {
  			return;
  		}
@@ -5658,7 +5764,7 @@ index 356cd9a..7c71d59 100644
  			fbtk_widget_t *text = fbtk_create_text(p->window,
  					MENU_PAD, MENU_PAD,
  					PROMPT_WIDTH - 2 * MENU_PAD,
-@@ -1927,7 +1999,7 @@ static void prompt_show(struct prompt *p)
+@@ -1927,7 +2008,7 @@ static void prompt_show(struct prompt *p)
  					dark ? COLOUR_DARK_ROW_TEXT :
  					COLOUR_ROW_TEXT, false);
  
@@ -5667,7 +5773,7 @@ index 356cd9a..7c71d59 100644
  			p->text = text;
  		}
  		for (i = 0; i < p->n; i++) {
-@@ -1940,10 +2012,15 @@ static void prompt_show(struct prompt *p)
+@@ -1940,10 +2021,15 @@ static void prompt_show(struct prompt *p)
  					dark ? COLOUR_DARK_ROW_TEXT :
  					COLOUR_ROW_TEXT,
  					prompt_click, (void *)(intptr_t)i);
@@ -5684,7 +5790,7 @@ index 356cd9a..7c71d59 100644
  	prompt_selected = 0;
  	prompt_labels();
  	vita_surface_hold_progress(true);
-@@ -1966,7 +2043,7 @@ void vita_menu_login_prompt(const char *host)
+@@ -1966,7 +2052,7 @@ void vita_menu_login_prompt(const char *host)
  		vita_autofill_answer(1);	/* it could not be shown */
  		return;
  	}
@@ -5693,7 +5799,7 @@ index 356cd9a..7c71d59 100644
  	fbtk_set_text(asking->text, heading);
  }
  
-@@ -2043,6 +2120,426 @@ void vita_menu_progress(const char *label, int percent)
+@@ -2043,6 +2129,426 @@ void vita_menu_progress(const char *label, int percent)
  	fbtk_request_redraw(bar);
  }
  
@@ -6120,7 +6226,7 @@ index 356cd9a..7c71d59 100644
  /* ------------------------------------------------------------------------ */
  /* Entry points                                                             */
  
-@@ -2050,11 +2547,14 @@ bool vita_menu_is_open(void)
+@@ -2050,11 +2556,14 @@ bool vita_menu_is_open(void)
  {
  	/* the settings screen is the menu's too: it takes the buttons
  	 * and holds the page still while it is up */
@@ -6136,7 +6242,7 @@ index 356cd9a..7c71d59 100644
  	if (menu_open && menu != NULL) {
  		fbtk_request_redraw(menu);
  	}
-@@ -2083,6 +2583,10 @@ void vita_menu_restyle(void)
+@@ -2083,6 +2592,10 @@ void vita_menu_restyle(void)
  		fbtk_destroy_widget(bar);
  		bar = NULL;
  	}
@@ -6147,7 +6253,7 @@ index 356cd9a..7c71d59 100644
  }
  
  void vita_menu_open_at_settings(void)
-@@ -2101,6 +2605,7 @@ void vita_menu_open_at_settings(void)
+@@ -2101,6 +2614,7 @@ void vita_menu_open_at_settings(void)
  
  void vita_menu_close(void)
  {
@@ -6155,7 +6261,7 @@ index 356cd9a..7c71d59 100644
  	vita_settings_close();
  	if (asking != NULL) {
  		vita_surface_hold_progress(false);
-@@ -2124,6 +2629,7 @@ void vita_menu_close(void)
+@@ -2124,6 +2638,7 @@ void vita_menu_close(void)
  /** Open the menu at a list a page asked for. */
  static bool open_view(enum view which)
  {
@@ -6163,7 +6269,7 @@ index 356cd9a..7c71d59 100644
  	if (vita_menu_is_open() || !build()) {
  		return false;
  	}
-@@ -2141,8 +2647,21 @@ bool vita_menu_open_files(void)
+@@ -2141,8 +2656,21 @@ bool vita_menu_open_files(void)
  	return open_view(VIEW_FILES);
  }
  
@@ -6185,7 +6291,7 @@ index 356cd9a..7c71d59 100644
  	if (vita_settings_is_open()) {
  		vita_settings_close();
  		return;
-@@ -2170,6 +2689,9 @@ bool vita_menu_key(enum nsfb_key_code_e key, bool down)
+@@ -2170,6 +2698,9 @@ bool vita_menu_key(enum nsfb_key_code_e key, bool down)
  	if (vita_settings_is_open()) {
  		return vita_settings_key(key, down);
  	}
@@ -6665,7 +6771,7 @@ index 75f7b94..04bc657 100644
  		} else if (off % 60 === 0 && Math.abs(off) <= 14 * 60) {
  			name = 'Etc/GMT' + (off > 0 ? '-' : '+') + Math.abs(off / 60);
 diff --git a/vita/js/prelude.js b/vita/js/prelude.js
-index 7ced903..be0a792 100644
+index 7ced903..87a2e05 100644
 --- a/vita/js/prelude.js
 +++ b/vita/js/prelude.js
 @@ -3355,7 +3355,12 @@ W.localStorage=new Storage();W.sessionStorage=new Storage();
@@ -6673,20 +6779,40 @@ index 7ced903..be0a792 100644
  /* performance is made in performance.js; it measures from here */
  var t0=Date.now();NV.__vitaT0=t0;NV.__vitaHr0=typeof NV.__vitaNow==='function'?NV.__vitaNow():0;
 -(function(){var l=String(typeof NV.__vitaLanguages==='function'?NV.__vitaLanguages():'en-US,en').split(',').map(function(t){return t.trim();}).filter(Boolean);if(!l.length)l=['en-US','en'];navigator.language=l[0];navigator.languages=Object.freeze(l);})();navigator.cookieEnabled=true;navigator.webdriver=false;navigator.onLine=true;navigator.doNotTrack=null;navigator.maxTouchPoints=1;/* Chrome's vendor where the user agent is Chrome's (VitaSurf) */navigator.vendor=(function(){try{return / Chrome\/[0-9]/.test(String(navigator.userAgent))?'Google Inc.':'';}catch(e){return '';}})();navigator.hardwareConcurrency=1;navigator.sendBeacon=function(url){if(!arguments.length)throw new TypeError("Failed to execute 'sendBeacon' on 'Navigator': 1 argument required, but only 0 present.");return beacon(String(url),arguments[1]);};navigator.javaEnabled=function(){return false;};
-+(function(){var l=String(typeof NV.__vitaLanguages==='function'?NV.__vitaLanguages():'en-US,en').split(',').map(function(t){return t.trim();}).filter(Boolean);if(!l.length)l=['en-US','en'];navigator.language=l[0];navigator.languages=Object.freeze(l);})();navigator.cookieEnabled=true;navigator.webdriver=false;navigator.onLine=true;navigator.doNotTrack=null;navigator.maxTouchPoints=1;/* Chrome's vendor where the user agent is Chrome's (VitaSurf) */navigator.vendor=(function(){try{return / Chrome\/[0-9]/.test(String(navigator.userAgent))?'Google Inc.':'';}catch(e){return '';}})();/* Client hints where the user chose the Chrome identity in Settings
++(function(){var l=String(typeof NV.__vitaLanguages==='function'?NV.__vitaLanguages():'en-US,en').split(',').map(function(t){return t.trim();}).filter(Boolean);if(!l.length)l=['en-US','en'];navigator.language=l[0];navigator.languages=Object.freeze(l);})();navigator.cookieEnabled=true;navigator.webdriver=false;navigator.onLine=true;navigator.doNotTrack=null;navigator.maxTouchPoints=2;/* front panel, two points tracked (VitaSurf MuseMod v23) *//* Chrome's vendor where the user agent is Chrome's (VitaSurf) */navigator.vendor=(function(){try{return / Chrome\/[0-9]/.test(String(navigator.userAgent))?'Google Inc.':'';}catch(e){return '';}})();/* Client hints where the user chose the Chrome identity in Settings
 +   (VitaSurf MuseMod): a Chrome user agent without userAgentData is a
 +   contradiction sign-in pages check. Firefox/honest identities have
 +   none, as those browsers do not send it. */
 +(function(){try{var m=/ Chrome\/(\d+)/.exec(String(navigator.userAgent));if(!m)return;var v=m[1];var brands=Object.freeze([{brand:'Chromium',version:v},{brand:'Google Chrome',version:v},{brand:'Not_A Brand',version:'24'}]);navigator.userAgentData={brands:brands,mobile:true,platform:'Android',getHighEntropyValues:function(hints){var out={brands:brands,mobile:true,platform:'Android'};var all={architecture:'arm',bitness:'64',formFactors:['Mobile'],fullVersionList:brands.map(function(b){return{brand:b.brand,version:b.version+'.0.0.0'};}),model:'',platformVersion:'10.0.0',uaFullVersion:v+'.0.0.0',wow64:false};(hints||[]).forEach(function(h){if(h in all)out[h]=all[h];});return Promise.resolve(out);},toJSON:function(){return{brands:brands,mobile:true,platform:'Android'};}};}catch(e){}})();
-+navigator.hardwareConcurrency=1;navigator.sendBeacon=function(url){if(!arguments.length)throw new TypeError("Failed to execute 'sendBeacon' on 'Navigator': 1 argument required, but only 0 present.");return beacon(String(url),arguments[1]);};navigator.javaEnabled=function(){return false;};
++navigator.hardwareConcurrency=4;navigator.deviceMemory=0.5;/* PSV: quad-core Cortex-A9, 512MB RAM (MuseMod v23) */navigator.sendBeacon=function(url){if(!arguments.length)throw new TypeError("Failed to execute 'sendBeacon' on 'Navigator': 1 argument required, but only 0 present.");return beacon(String(url),arguments[1]);};navigator.javaEnabled=function(){return false;};
  location.reload=function(){if(navAsk('reload',location.href,{}))return;if(location.href.indexOf('#')>=0&&NV.__vitaReload)NV.__vitaReload();else location.href=location.href;};
  ['protocol','host','hostname','port','pathname','search','hash','origin'].forEach(function(k){Object.defineProperty(location,k,{configurable:true,get:function(){var h=location.href,m=h.match(/^([a-z][a-z0-9+.-]*:)\/\/((\[[^\]]*\]|[^\/:?#]*)(?::(\d+))?)([^?#]*)(\?[^#]*)?(#.*)?/i);if(!m){
   /* about:blank, or a blob's, whose origin is that of the page that made it */
 diff --git a/vita/js/qjs.c b/vita/js/qjs.c
-index 43fe3f2..a99e641 100644
+index 43fe3f2..5478758 100644
 --- a/vita/js/qjs.c
 +++ b/vita/js/qjs.c
-@@ -13339,7 +13339,9 @@ static JSValue nav_get_user_agent(JSContext *ctx, JSValueConst this_val)
+@@ -2058,7 +2058,18 @@ static void qjs_report_exception_src(JSContext *ctx, const char *name,
+ 	}
+ 	msg = JS_ToCString(ctx, exc);
+ 
+-	vita_log("qjs: uncaught %s", msg != NULL ? msg : "(error)");
++	/* MuseMod v23 sign-in diagnostics: tag Google sign-in errors
++	 * so log.txt shows exactly what BotGuard/WebLite hit. */
++	{
++		jsthread *th = JS_GetContextOpaque(ctx);
++		nsurl *page = th != NULL ? own_address(th) : NULL;
++		const char *host = page != NULL ? nsurl_access(page) : NULL;
++		if (host != NULL && strstr(host, "://accounts.google.com/") != NULL)
++			vita_log("google-signin: uncaught %s",
++				 msg != NULL ? msg : "(error)");
++		else
++			vita_log("qjs: uncaught %s", msg != NULL ? msg : "(error)");
++	}
+ 	if (msg != NULL) {
+ 		JS_FreeCString(ctx, msg);
+ 	}
+@@ -13339,7 +13350,9 @@ static JSValue nav_get_user_agent(JSContext *ctx, JSValueConst this_val)
  static JSValue nav_get_platform(JSContext *ctx, JSValueConst this_val)
  {
  	(void)this_val;
@@ -6697,7 +6823,7 @@ index 43fe3f2..a99e641 100644
  			    "Linux armv8l" : "PlayStation Vita");
  }
  
-@@ -13587,6 +13589,19 @@ static unsigned budget_secs(jsthread *thread)
+@@ -13587,6 +13600,19 @@ static unsigned budget_secs(jsthread *thread)
  {
  	unsigned secs, halvings;
  
@@ -6717,7 +6843,7 @@ index 43fe3f2..a99e641 100644
  	if (thread->heap->timeout <= 0) {
  		return 0;
  	}
-@@ -13600,8 +13615,8 @@ static unsigned budget_secs(jsthread *thread)
+@@ -13600,8 +13626,8 @@ static unsigned budget_secs(jsthread *thread)
  	/* never below five seconds on the device, however many scripts
  	 * have been stopped; the native harness keeps what it was given
  	 * so a test can drive a budget of one second (VitaSurf) */
@@ -6728,7 +6854,7 @@ index 43fe3f2..a99e641 100644
  	}
  #endif
  	if (secs == 0) {
-@@ -26612,6 +26627,10 @@ static JSValue win_vita_part_done(JSContext *ctx, JSValueConst this_val,
+@@ -26612,6 +26638,10 @@ static JSValue win_vita_part_done(JSContext *ctx, JSValueConst this_val,
  	}
  	JS_FreeCString(ctx, name);
  	prelude_part_t = t;
@@ -6739,7 +6865,7 @@ index 43fe3f2..a99e641 100644
  	return JS_UNDEFINED;
  }
  
-@@ -36247,7 +36266,12 @@ nserror js_newheap(int timeout, jsheap **heap)
+@@ -36247,7 +36277,12 @@ nserror js_newheap(int timeout, jsheap **heap)
  	 * budget of one second.
  	 */
  #ifdef __vita__
@@ -6753,7 +6879,7 @@ index 43fe3f2..a99e641 100644
  #endif
  	ret->timeout = timeout;
  	/*
-@@ -36264,7 +36288,7 @@ nserror js_newheap(int timeout, jsheap **heap)
+@@ -36264,7 +36299,7 @@ nserror js_newheap(int timeout, jsheap **heap)
  /* what a runtime's limit goes up by, and what of the heap that has to leave:
   * the documents, their boxes and pictures are in the same heap */
  #define LIMIT_STEP_KB (16 * 1024)
@@ -6762,7 +6888,7 @@ index 43fe3f2..a99e641 100644
  
  /*
   * A runtime at its memory limit (heap_start) is given more while the heap has
-@@ -36360,6 +36384,11 @@ static nserror heap_start(jsheap *ret)
+@@ -36360,6 +36395,11 @@ static nserror heap_start(jsheap *ret)
  		if (limit < (size_t)96 * 1024 * 1024) {
  			limit = (size_t)96 * 1024 * 1024;
  		}
@@ -6977,7 +7103,7 @@ index b7d0a68..a146feb 100644
  	}
  }
  
-+/* MuseMod v22: crash breadcrumbs. Each stage is written and
++/* MuseMod v21: crash breadcrumbs. Each stage is written and
 + * flushed synchronously, so after a C2-12828-1 crash log.txt
 + * shows the last stage reached. Before the log is open, append
 + * directly (data dir may not exist yet; failure is ignored). */
@@ -7580,23 +7706,4 @@ index dec8034..4ff0aed 100644
 +		vs->dirty = true; /* MuseMod v13: menu painted once, steady */
  		gpu_unlock(vs);
  	}
- }
---- a/utils/log.c
-+++ b/utils/log.c
-@@ -289,10 +289,16 @@
- nslog_set_filter_by_options(void)
- {
--	if (verbose_log)
--		return nslog_set_filter(nsoption_charp(verbose_filter));
--	else
--		return nslog_set_filter(nsoption_charp(log_filter));
-+	/* MuseMod v22: never treat a non-string option value as a
-+	 * filter string. A stale object compiled before an option was
-+	 * inserted read a sys_colour value (0x8b1a55) as the filter
-+	 * pointer and crashed in strlen at startup (C2-12828-1). */
-+	enum nsoption_e entry = verbose_log ? NSOPTION_verbose_filter
-+					    : NSOPTION_log_filter;
-+	if (nsoptions == NULL || nsoptions[entry].type != OPTION_STRING || nsoptions[entry].value.s == NULL)
-+		return nslog_set_filter("(level:WARNING || cat:jserrors)");
-+	return nslog_set_filter(nsoptions[entry].value.s);
  }

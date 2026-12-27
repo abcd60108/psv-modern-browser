@@ -15,6 +15,37 @@ v19, v20, and v21 crash on startup on a real PSV (C2-12828-1) due to a stale obj
 
 ---
 
+# VitaSurf MuseMod v23
+
+Asset: `VitaSurf-MuseMod-v23.vpk`
+Size: 22032471 bytes (21.0 MiB)
+SHA-256: 43e245aaa798b41bcc0d1d1dd7d38b630f87433d63a556576d2d212e47a0aeb1
+
+## 繁體中文
+- **Google 登入深入修（PSV 手機版身分，不靠切換）**：切換電腦版／身分對登入沒用，改修 PSV 本身。真實硬體值：`hardwareConcurrency=4`（四核心）、`deviceMemory=0.5`（512MB）、`maxTouchPoints=2`。登入頁 JS 錯誤寫入 log（`google-signin:` 前綴），script 60 秒預算保留。
+- **切換修復**：載入中（Processing）切電腦版／手機版時，重新載入原本被擋下、看起來沒用；v23 先停止再重新載入，新版面／UA 生效。
+- 全面重編全部物件，無舊檔。版本 **23.00**，首頁 v23。Title ID `VSRF00001` 覆蓋 v22 保留資料。v19/v20/v21 會當機不要裝。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v23 尚未在真實 PSV 實測；Google 可能仍因指紋拒絕登入，未保證；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- **Google 登录深入修（PSV 手机版身份，不靠切换）**：切换电脑版／身份对登录没用，改修 PSV 本身。真实硬件值：`hardwareConcurrency=4`、`deviceMemory=0.5`、`maxTouchPoints=2`。登录页 JS 错误写入 log（`google-signin:` 前缀），script 60 秒预算保留。
+- **切换修复**：加载中切换电脑版／手机版时重新加载原本被挡下；v23 先停止再重新加载。
+- 全面重编，版本 **23.00**，首页 v23。Title ID `VSRF00001` 覆盖 v22。v19/v20/v21 会崩溃不要装。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v23 尚未在真实 PSV 实测；Google 可能仍因指纹拒绝登录，未保证；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- **Deeper Google sign-in fix in PSV mobile identity (no switching)**: switching desktop/identity did not help login, so PSV itself is fixed. Honest hardware values: `hardwareConcurrency=4`, `deviceMemory=0.5`, `maxTouchPoints=2`. Sign-in JS errors are logged with a `google-signin:` prefix; 60s script budget kept.
+- **Switch fix**: desktop/mobile switching during Processing previously had its reload refused and looked broken; v23 stops then reloads so layout/UA change.
+- Full rebuild, no stale objects. Version **23.00**, home v23. Title ID `VSRF00001`, installs over v22. v19/v20/v21 crash, do not install.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v23 not yet tested on a real PSV; Google may still reject sign-in by fingerprint, not guaranteed; not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v22
 
 Asset: `VitaSurf-MuseMod-v22.vpk`
