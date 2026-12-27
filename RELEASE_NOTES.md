@@ -1,3 +1,33 @@
+# VitaSurf MuseMod v6
+
+Asset: `VitaSurf-MuseMod-v6.vpk`
+Size: 21997241 bytes (21.0 MiB)
+SHA-256: 63d92a50fa329ae1d518c63860e6e6ade5f6e2cc4fe6854702a61a5ba637e0bf
+
+## 繁體中文
+- 名稱改成 **VitaSurf MuseMod**：開機畫面（pic0）、LiveArea 啟動圖、桌面名稱（param.sfo）、主選單標題、結束項目（繁／简／EN／日本語）、私人瀏覽與開始指南標題都顯示新名稱。
+- Title ID `VSRF00001` 與資料目錄 `ux0:data/VitaSurf` 不變，覆蓋 v5 保留語言、書籤等資料。基於 VitaSurf / NetSurf 標示與 GPL-2.0 保留。
+- v4 Google 驗證真機確認正常、v5 語言切換修復、選單多語言、Bing 搜尋維持。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v6 改名尚未在真實 PSV 實測；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- 名称改成 **VitaSurf MuseMod**：开机画面（pic0）、LiveArea 启动图、桌面名称（param.sfo）、主菜单标题、退出项目（繁／简／EN／日本語）、私人浏览与开始指南标题都显示新名称。
+- Title ID `VSRF00001` 与数据目录 `ux0:data/VitaSurf` 不变，覆盖 v5 保留语言、书签等数据。基于 VitaSurf / NetSurf 标示与 GPL-2.0 保留。
+- v4 Google 验证真机确认正常、v5 语言切换修复、菜单多语言、Bing 搜索维持。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v6 改名尚未在真实 PSV 实测；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- Renamed to **VitaSurf MuseMod** everywhere visible: splash screen (pic0), LiveArea startup image, bubble title (param.sfo), main menu header, Quit item in all four languages, private-browsing and start-guide headings.
+- Title ID `VSRF00001` and data directory `ux0:data/VitaSurf` unchanged; installing over v5 keeps language, bookmarks and other data. Based-on VitaSurf / NetSurf credit and GPL-2.0 kept.
+- v4 Google verification confirmed normal on device, v5 language-switch fix, multilingual menus and Bing search unchanged.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v6 rename not yet tested on a real PSV. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
 # VitaSurf MuseMod v5
 
 Asset: `VitaSurf-MuseMod-v5.vpk`

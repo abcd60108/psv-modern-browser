@@ -21,7 +21,7 @@ PS Vita 自製現代瀏覽器改版 **VitaSurf MuseMod v2**，目標是支援網
 - Alpha 軟體；本改版尚未在真實 PSV 上實測，首頁語言切換不會保存（每次開啟預設繁體中文首頁）
 
 ### 下載與安裝
-1. 從本儲存庫的 **Releases** 下載 `VitaSurf-MuseMod-v5.vpk`。
+1. 從本儲存庫的 **Releases** 下載 `VitaSurf-MuseMod-v6.vpk`。
 2. PSV 需要 HENkaku 或 Ensō，並安裝 VitaShell。
 3. 在 HENkaku 設定打開 **Enable Unsafe Homebrew**。
 4. 把 `.vpk` 複製到 PSV 的 `ux0:`（USB 或 FTP）。
@@ -58,7 +58,7 @@ PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v2**，目标是支持网
 - Alpha 软件；本改版尚未在真实 PSV 上实测，首页语言切换不会保存（每次打开默认繁体中文首页）
 
 ### 下载与安装
-1. 从本仓库的 **Releases** 下载 `VitaSurf-MuseMod-v5.vpk`。
+1. 从本仓库的 **Releases** 下载 `VitaSurf-MuseMod-v6.vpk`。
 2. PSV 需要 HENkaku 或 Ensō，并安装 VitaShell。
 3. 在 HENkaku 设置打开 **Enable Unsafe Homebrew**。
 4. 把 `.vpk` 复制到 PSV 的 `ux0:`（USB 或 FTP）。
@@ -95,7 +95,7 @@ NetSurf：https://www.netsurf-browser.org/
 - Alpha software; this modified build has not yet been tested on a real PSV, and the start-page language choice is not persisted (it opens on the Traditional Chinese page)
 
 ### Download and install
-1. Download `VitaSurf-MuseMod-v5.vpk` from this repository's **Releases**.
+1. Download `VitaSurf-MuseMod-v6.vpk` from this repository's **Releases**.
 2. Your Vita needs HENkaku or Ensō and VitaShell.
 3. Turn on **Enable Unsafe Homebrew** in HENkaku Settings.
 4. Copy the `.vpk` to `ux0:` on the Vita (USB or FTP).
@@ -191,3 +191,15 @@ English: Requires VitaSDK. Install the vdpm packages, initialise submodules, run
 
 ## v5 update (English)
 - Fixes language switching stuck on Simplified Chinese: the language file was truncated before the current value was read, so Simplified was always saved again. v5 reads first, then writes; tap the language row or press confirm to cycle Traditional Chinese → Simplified Chinese → English → Japanese, applied at once and saved. Settings descriptions wrap with a margin. v4 Google verification confirmed normal on device. v5 switching not yet device-tested.
+
+## v6 更新（繁體中文）
+- 名稱改成 **VitaSurf MuseMod**：開機畫面、LiveArea 啟動圖、桌面名稱、主選單標題、結束項目（四種語言）都顯示新名稱。Title ID 與資料目錄不變，覆蓋安裝保留語言、書籤等資料。基於 VitaSurf / NetSurf 的標示保留。
+- v4 Google 驗證已真機確認正常、v5 語言切換修復、選單多語言、Bing 搜尋維持。v6 改名尚未真機實測。
+
+## v6 更新（简体中文）
+- 名称改成 **VitaSurf MuseMod**：开机画面、LiveArea 启动图、桌面名称、主菜单标题、退出项目（四种语言）都显示新名称。Title ID 与数据目录不变，覆盖安装保留语言、书签等数据。基于 VitaSurf / NetSurf 的标示保留。
+- v4 Google 验证已真机确认正常、v5 语言切换修复、菜单多语言、Bing 搜索维持。v6 改名尚未真机实测。
+
+## v6 update (English)
+- Renamed to **VitaSurf MuseMod** everywhere the user sees it: splash screen, LiveArea startup image, bubble title, main menu header and Quit item in all four languages. Title ID and data directory unchanged, so upgrading keeps language, bookmarks and other data. Based-on VitaSurf / NetSurf credit kept.
+- v4 Google verification confirmed normal on device, v5 language-switch fix, multilingual menus and Bing search unchanged. v6 rename not yet device-tested.
