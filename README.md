@@ -4,7 +4,7 @@
 
 ## 繁體中文
 
-PS Vita 自製現代瀏覽器改版 **VitaSurf MuseMod v13**，目標是支援網頁、網頁播放器與多語言。`.vpk` 放在 GitHub Releases，可直接下載安裝。PSV 資訊的版本跟版號對應：v13 顯示 13.00。
+PS Vita 自製現代瀏覽器改版 **VitaSurf MuseMod v14**，目標是支援網頁、網頁播放器與多語言。`.vpk` 放在 GitHub Releases，可直接下載安裝。PSV 資訊的版本跟版號對應：v14 顯示 14.00。
 
 ### 功能
 - PSV 自製 `.vpk`，用 VitaShell 安裝
@@ -21,7 +21,7 @@ PS Vita 自製現代瀏覽器改版 **VitaSurf MuseMod v13**，目標是支援�
 - Alpha 軟體；本改版尚未在真實 PSV 上實測，首頁語言切換不會保存（每次開啟預設繁體中文首頁）
 
 ### 下載與安裝
-1. 從本儲存庫的 **Releases** 下載 `VitaSurf-MuseMod-v13.vpk`。
+1. 從本儲存庫的 **Releases** 下載 `VitaSurf-MuseMod-v14.vpk`。
 2. PSV 需要 HENkaku 或 Ensō，並安裝 VitaShell。
 3. 在 HENkaku 設定打開 **Enable Unsafe Homebrew**。
 4. 把 `.vpk` 複製到 PSV 的 `ux0:`（USB 或 FTP）。
@@ -41,7 +41,7 @@ NetSurf：https://www.netsurf-browser.org/
 
 ## 简体中文
 
-PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v13**，目标是支持网页、网页播放器与多语言。`.vpk` 放在 GitHub Releases，可直接下载安装。PSV 信息的版本跟版号对应：v13 显示 13.00。
+PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v14**，目标是支持网页、网页播放器与多语言。`.vpk` 放在 GitHub Releases，可直接下载安装。PSV 信息的版本跟版号对应：v14 显示 14.00。
 
 ### 功能
 - PSV 自制 `.vpk`，用 VitaShell 安装
@@ -58,7 +58,7 @@ PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v13**，目标是支持�
 - Alpha 软件；本改版尚未在真实 PSV 上实测，首页语言切换不会保存（每次打开默认繁体中文首页）
 
 ### 下载与安装
-1. 从本仓库的 **Releases** 下载 `VitaSurf-MuseMod-v13.vpk`。
+1. 从本仓库的 **Releases** 下载 `VitaSurf-MuseMod-v14.vpk`。
 2. PSV 需要 HENkaku 或 Ensō，并安装 VitaShell。
 3. 在 HENkaku 设置打开 **Enable Unsafe Homebrew**。
 4. 把 `.vpk` 复制到 PSV 的 `ux0:`（USB 或 FTP）。
@@ -78,7 +78,7 @@ NetSurf：https://www.netsurf-browser.org/
 
 ## English
 
-**VitaSurf MuseMod v13** is a modified PS Vita homebrew web browser aiming for modern web pages, web media playback, and a multilingual start page. The `.vpk` is downloadable from GitHub Releases. The PSV info version matches the release number: v13 shows 13.00.
+**VitaSurf MuseMod v14** is a modified PS Vita homebrew web browser aiming for modern web pages, web media playback, and a multilingual start page. The `.vpk` is downloadable from GitHub Releases. The PSV info version matches the release number: v14 shows 14.00.
 
 ### Features
 - PS Vita homebrew `.vpk`, installed with VitaShell
@@ -95,7 +95,7 @@ NetSurf：https://www.netsurf-browser.org/
 - Alpha software; this modified build has not yet been tested on a real PSV, and the start-page language choice is not persisted (it opens on the Traditional Chinese page)
 
 ### Download and install
-1. Download `VitaSurf-MuseMod-v13.vpk` from this repository's **Releases**.
+1. Download `VitaSurf-MuseMod-v14.vpk` from this repository's **Releases**.
 2. Your Vita needs HENkaku or Ensō and VitaShell.
 3. Turn on **Enable Unsafe Homebrew** in HENkaku Settings.
 4. Copy the `.vpk` to `ux0:` on the Vita (USB or FTP).

@@ -1,3 +1,31 @@
+# VitaSurf MuseMod v14
+
+Asset: `VitaSurf-MuseMod-v14.vpk`
+Size: 22001966 bytes (21.0 MiB)
+SHA-256: 7c1d5ee295ac5d207e67a8ea809bf5f1a23cb685fe432bd688ae37742813fb11
+
+## 繁體中文
+- **網頁載入中還有問題，再修**：真機 log 顯示卡住的是單一長工作，不是切片大小：第一次 layout 在字型引擎花 536ms（之後同頁 40ms）、每頁 prelude 約 288ms。原因是字型寬度快取只有 ASCII，中文字每次排版試行都重查 FreeType。v14 加非 ASCII（CJK）字寬／字形快取，同一字不再重查；prelude 每段之間先讓網路傳輸繼續；忙碌提示 150ms→80ms 更早出現、可取消。
+- 版本顯示 **14.00**，首頁標記 v14。驗證碼顯示與點擊位置、名稱、語言切換、多語言、Bing、視窗、影片選單不閃爍維持。Title ID `VSRF00001`，覆蓋 v13 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v14 尚未在真實 PSV 實測；單一大型 script／layout 仍可能短暫佔用主執行緒（PSV CPU 限制）；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- **网页载入中还有问题，再修**：真机 log 显示卡住的是单一长工作，不是切片大小：第一次 layout 在字型引擎花 536ms（之后同页 40ms）、每页 prelude 约 288ms。原因是字型宽度缓存只有 ASCII，中文字每次排版试行都重查 FreeType。v14 加非 ASCII（CJK）字宽／字形缓存，同一字不再重查；prelude 每段之间先让网络传输继续；忙碌提示 150ms→80ms 更早出现、可取消。
+- 版本显示 **14.00**，首页标记 v14。验证码显示与点击位置、名称、语言切换、多语言、Bing、窗口、影片菜单不闪烁维持。Title ID `VSRF00001`，覆盖 v13 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v14 尚未在真实 PSV 实测；单一大型 script／layout 仍可能短暂占用主线程（PSV CPU 限制）；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- **Loading still froze other things; fixed deeper**: the device log shows single long callbacks, not slice size: first layout spent 536 ms in the font engine (40 ms once warm), and the prelude runs about 288 ms per page. The font advance cache only held ASCII, so every CJK character re-queried FreeType on every trial line break. v14 adds a non-ASCII (CJK) advance/glyph cache, pumps network transfers between prelude parts, and shows the cancellable busy overlay sooner (150 ms to 80 ms).
+- Version shows **14.00**, home pages marked v14. Captcha display/tap position, name, language switching, multilingual menus, Bing, windows, and no menu flicker during video unchanged. Title ID `VSRF00001`, installs over v13 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v14 not yet tested on a real PSV. A single large script/layout can still hold the main thread briefly (PSV CPU limit). Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v13
 
 Asset: `VitaSurf-MuseMod-v13.vpk`
