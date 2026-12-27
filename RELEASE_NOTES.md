@@ -1,3 +1,34 @@
+# VitaSurf MuseMod v20
+
+Asset: `VitaSurf-MuseMod-v20.vpk`
+Size: 22030332 bytes (21.0 MiB)
+SHA-256: ec2a17db9a9e94b31b42fd4cb8caa292c1882b87d331004053156792f7b2809d
+
+## 繁體中文
+- **當機修復 C2-12828-1**：v19 記憶體加太多，真機當機。v20 退回安全 v18 預算：堆積 176 MB／保留 32 MB、記憶體快取 24 MB、fetchers 24／每主機 6、JS 96 MB 封頂 128 MB。舊 v19 設定也會被夾回安全值，記憶體不要超過。
+- 電腦版／手機版切換、本地時間同步保留；憑證、驗證碼、多語言、Bing、視窗、卡修復、無橫幅圈圈會動無 X 維持。
+- 版本 **20.00**，首頁 v20。Title ID `VSRF00001` 覆蓋 v19 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v20 尚未在真實 PSV 實測；全部網站不能保證，DRM 不播，Alpha，Google 登入未保證。
+
+## 简体中文
+- **崩溃修复 C2-12828-1**：v19 内存加太多，真机崩溃。v20 退回安全 v18 预算：堆 176 MB／保留 32 MB、内存缓存 24 MB、fetchers 24／每主机 6、JS 96 MB 封顶 128 MB。旧 v19 设置也会被夹回安全值，内存不要超过。
+- 电脑版／手机版切换、本地时间同步保留；证书、验证码、多语言、Bing、窗口、卡修复维持。
+- 版本 **20.00**，首页 v20。Title ID `VSRF00001` 覆盖 v19 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v20 尚未在真实 PSV 实测；全部网站不能保证，DRM 不播，Alpha，Google 登录未保证。
+
+## English
+- **Crash fix C2-12828-1**: v19 raised memory budgets and crashed on device. v20 returns to safe v18 budgets: 176 MB heap / 32 MB reserve, 24 MB memory cache, 24 fetchers (6/host), JS 96 MB capped at 128 MB. Saved v19 settings are clamped back; memory must not exceed.
+- Desktop/mobile switching and local time sync kept; certificates, captcha, multilingual UI, Bing, windows, lag fix unchanged.
+- Version **20.00**, home v20. Title ID `VSRF00001`, installs over v19 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v20 not yet tested on a real PSV; not all websites guaranteed; DRM does not play; alpha; Google login not guaranteed.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v19
 
 Asset: `VitaSurf-MuseMod-v19.vpk`
