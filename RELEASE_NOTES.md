@@ -1,3 +1,34 @@
+# VitaSurf MuseMod v10
+
+Asset: `VitaSurf-MuseMod-v10.vpk`
+Size: 22002583 bytes (21.0 MiB)
+SHA-256: c3639ba4063b18c1abbf849c9b50d5cb85a73cd0941ea6276edd73ec4bdfd6da
+
+## 繁體中文
+- **再修點視窗卡片畫面沒有切換**：真機 log 證明切換邏輯有成功（目前視窗與標題都有換，首頁與 Google 之間），是畫面沒有跟著換。v10 切換時把目標視窗拉到最上層（不被舊的全螢幕畫面蓋住）、把捲動畫面放回正確順序、取消舊頁的縮放快照，並強制整頁重畫。
+- 目前視窗的卡片固定橘色標示，選取的卡片淡藍色，切換後標示會明顯移動；卡片顯示標題＋網址。
+- 視窗獨立畫面（不跑到選單）、名稱 VitaSurf MuseMod、Google 驗證正常、語言切換、選單多語言、Bing 搜尋維持。Title ID `VSRF00001`，覆蓋 v9 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v10 尚未在真實 PSV 實測；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- **再修点窗口卡片画面没有切换**：真机 log 证明切换逻辑有成功（当前窗口与标题都有换，首页与 Google 之间），是画面没有跟着换。v10 切换时把目标窗口拉到最上层（不被旧的全屏画面盖住）、把滚动画面放回正确顺序、取消旧页的缩放快照，并强制整页重画。
+- 当前窗口的卡片固定橙色标示，选取的卡片淡蓝色，切换后标示会明显移动；卡片显示标题＋网址。
+- 窗口独立画面（不跑到菜单）、名称 VitaSurf MuseMod、Google 验证正常、语言切换、菜单多语言、Bing 搜索维持。Title ID `VSRF00001`，覆盖 v9 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v10 尚未在真实 PSV 实测；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- **Further fix for tapping a window card not switching the screen**: the device log proved the switch logic succeeded (current window and title changed, between the home page and Google) while the picture did not follow. v10 raises the target window above stale full-screen widgets, puts the scroll ring back in screen order, drops any pinch-zoom snapshot of the old page, and forces a full repaint.
+- The current window's card is always orange and the selected card pale blue, so the marker visibly moves after a switch; cards show title + URL.
+- Separate windows screen (not in the menu), VitaSurf MuseMod name, Google verification normal, language switching, multilingual menus and Bing search unchanged. Title ID `VSRF00001`, installs over v9 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v10 not yet tested on a real PSV. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v9
 
 Asset: `VitaSurf-MuseMod-v9.vpk`
