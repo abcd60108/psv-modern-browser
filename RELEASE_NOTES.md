@@ -1,3 +1,34 @@
+# VitaSurf MuseMod v15
+
+Asset: `VitaSurf-MuseMod-v15.vpk`
+Size: 22030738 bytes (21.0 MiB)
+SHA-256: d873b6faa0f7118a2860bb86342dd81530c3ca45624f93ebd839108fe7cad459
+
+## 繁體中文
+- **多語言補完**：剩下的英文介面跟著所選語言（繁體中文／简体中文／English／日本語，切換立即生效）：Widevine 取得模組列、檔案選擇標題與位置、對話框（儲存密碼／忘記登入／複製／驗證未通過）、下載與儲存圖片狀態、工具記錄頁、視窗畫面訊息、輸入標題、Cloudflare 狀態、載入中狀態列（載入中／取得資料中／完成）與忙碌提示標籤。
+- **卡修復（載入中其他要能動）**：之前單一 script 在 PSV 上無時間上限，能無限卡住其他操作。v15 一段 script 上限 8 秒，停過後降 4 秒、2 秒；忙碌時按 Start 也能停 script 開選單（Circle 原本就能停）。配合 v13 輸入優先切片與 v14 中文排版快取，捲動、選單、工具列、視窗、停止在載入切片之間保持回應。
+- 版本顯示 **15.00**，首頁標記 v15。驗證碼顯示與點擊位置、名稱、語言切換、Bing、視窗、影片選單不閃爍維持。Title ID `VSRF00001`，覆蓋 v14 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v15 尚未在真實 PSV 實測；單一大型 layout／script 在上限內仍可能短暫佔用主執行緒（PSV CPU 限制），超過 8 秒的 script 會被停、該頁功能可能不完整；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- **多语言补完**：剩下的英文界面跟着所选语言（繁體中文／简体中文／English／日本語，切换立即生效）：Widevine 取得模块列、文件选择标题与位置、对话框（保存密码／忘记登录／复制／验证未通过）、下载与保存图片状态、工具日志页、窗口画面信息、输入标题、Cloudflare 状态、载入中状态列（载入中／取得数据中／完成）与忙碌提示标签。
+- **卡修复（载入中其他要能动）**：之前单一 script 在 PSV 上无时间上限，能无限卡住其他操作。v15 一段 script 上限 8 秒，停过后降 4 秒、2 秒；忙碌时按 Start 也能停 script 开菜单（Circle 原本就能停）。配合 v13 输入优先切片与 v14 中文排版缓存，滚动、菜单、工具列、窗口、停止在载入切片之间保持回应。
+- 版本显示 **15.00**，首页标记 v15。验证码显示与点击位置、名称、语言切换、Bing、窗口、影片菜单不闪烁维持。Title ID `VSRF00001`，覆盖 v14 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v15 尚未在真实 PSV 实测；单一大型 layout／script 在上限内仍可能短暂占用主线程（PSV CPU 限制），超过 8 秒的 script 会被停、该页功能可能不完整；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- **Multilingual completion**: remaining English UI now follows the selected language (Traditional Chinese / Simplified Chinese / English / Japanese, switching immediately): Widevine module row, file picker title and places, dialogs (save password / forget login / copy / check not passing), download and save-image status, Tools log page, windows screen messages, input titles, Cloudflare status, loading status bar (Loading / Fetching / Done) and the busy overlay label.
+- **Lag fix (everything else keeps moving while loading)**: a single script previously had no time limit on the Vita and could freeze everything indefinitely. v15 caps one piece of script at 8 seconds, then 4, then 2 after stops; pressing Start while busy also stops the script and opens the menu (Circle already did). With v13 input-first slices and v14 CJK layout cache, scroll, menu, toolbar, windows and stop respond between load slices.
+- Version shows **15.00**, home pages marked v15. Captcha display/tap position, name, language switching, Bing, windows, and no menu flicker during video unchanged. Title ID `VSRF00001`, installs over v14 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v15 not yet tested on a real PSV. A single large layout/script can still hold the main thread briefly within the cap (PSV CPU limit); scripts over 8 seconds are stopped and that page may be incomplete. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v14
 
 Asset: `VitaSurf-MuseMod-v14.vpk`
