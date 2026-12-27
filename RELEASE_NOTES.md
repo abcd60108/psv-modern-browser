@@ -1,3 +1,33 @@
+# VitaSurf MuseMod v5
+
+Asset: `VitaSurf-MuseMod-v5.vpk`
+Size: 21986791 bytes (21.0 MiB)
+SHA-256: b72d98d39fa1391aea1e7c14263f5e5cdcf305a43794137c0c04cb2bb196303c
+
+## 繁體中文
+- 修語言無法切換：切換時先開檔寫入清空了語言檔，再讀舊值永遠是預設繁體，+1 永遠存成简体中文，卡住切不回去。v5 先讀目前語言再寫入，點語言列或按確認鍵依序切換 繁體中文→简体中文→English→日本語，立即生效並保存，重開一樣。
+- 設定說明文字留邊距換行，不再被右邊切掉。
+- v4 已真機確認 Google 驗證正常；驗證修復、Bing 搜尋、選單多語言維持。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝，覆蓋 v4 保留資料。
+- 限制：v5 語言切換尚未在真實 PSV 實測；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- 修语言无法切换：切换时先开档写入清空了语言档，再读旧值永远是默认繁体，+1 永远存成简体中文，卡住切不回去。v5 先读目前语言再写入，点语言列或按确认键依序切换 繁體中文→简体中文→English→日本語，立即生效并保存，重开一样。
+- 设置说明文字留边距换行，不再被右边切掉。
+- v4 已真机确认 Google 验证正常；验证修复、Bing 搜索、菜单多语言维持。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装，覆盖 v4 保留数据。
+- 限制：v5 语言切换尚未在真实 PSV 实测；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- Fixes language switching stuck on Simplified Chinese: cycling opened the language file for writing (truncating it) before reading the current value, so it always read the Traditional Chinese default and always saved Simplified Chinese again. v5 reads first, then writes; tapping the language row or pressing confirm cycles Traditional Chinese → Simplified Chinese → English → Japanese, applies at once and persists across restarts.
+- Settings description text wraps with a margin instead of running off the right edge.
+- v4 Google verification was confirmed normal on a real PSV; captcha fix, Bing search and multilingual menus unchanged.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install over v4 keeping data.
+- Limits: v5 language switching not yet tested on a real PSV. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
 # VitaSurf MuseMod v4
 
 Asset: `VitaSurf-MuseMod-v4.vpk`
