@@ -1,3 +1,31 @@
+# VitaSurf MuseMod v22
+
+Asset: `VitaSurf-MuseMod-v22.vpk`
+Size: 22031112 bytes (21.0 MiB)
+SHA-256: 93dadb96a2872f4e4c01a6f52c81ee574979a009edd4b2f8a2f096f8e5d21946
+
+## 繁體中文
+- **當機根因修復 C2-12828-1**：core dump 證實啟動時 `strlen(0x8b1a55)` 當機。舊物件未重編，option index 差 2，把 sys_colour 顏色值當 log filter 字串。v22 全面重編 NetSurf 與 Vita 物件，並加型別保護：非字串 option 不當 filter。
+- v21 時間同步懶載入、breadcrumb、電腦版／手機版、本地時間同步、憑證、驗證碼、多語言、Bing、視窗、卡修復保留。版本 **22.00**，首頁 v22。Title ID `VSRF00001` 覆蓋 v21 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v22 尚未在真實 PSV 實測，不宣稱已修好；全部網站不能保證，DRM 不播，Alpha，Google 登入未保證。
+
+## 简体中文
+- **崩溃根因修复 C2-12828-1**：core dump 证实启动时 `strlen(0x8b1a55)` 崩溃。旧对象未重编，option index 差 2，把 sys_colour 颜色值当 log filter 字符串。v22 全面重编 NetSurf 与 Vita 对象，并加类型保护。
+- v21 时间同步懒加载、breadcrumb、电脑版／手机版、本地时间同步、证书、验证码、多语言、Bing、窗口、卡修复保留。版本 **22.00**，首页 v22。Title ID `VSRF00001` 覆盖 v21 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v22 尚未在真实 PSV 实测，不宣称已修好；全部网站不能保证，DRM 不播，Alpha，Google 登录未保证。
+
+## English
+- **Crash root-cause fix C2-12828-1**: the core dump shows startup crashing in `strlen(0x8b1a55)`. A stale object had an option index off by two and treated a sys_colour value as the log-filter string. v22 clean-rebuilds all NetSurf and Vita objects and adds a type guard.
+- v21 lazy time sync, breadcrumbs, desktop/mobile switching, local time sync, certificates, captcha, multilingual UI, Bing, windows, lag fix kept. Version **22.00**, home v22. Title ID `VSRF00001`, installs over v21 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v22 not yet tested on a real PSV, not claimed fixed; not all websites guaranteed; DRM does not play; alpha; Google login not guaranteed.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v21
 
 Asset: `VitaSurf-MuseMod-v21.vpk`
