@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index ac44e23..b7d0dbd 100644
+index ac44e23..b2da54d 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -21,11 +21,11 @@ if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
@@ -7,7 +7,7 @@ index ac44e23..b7d0dbd 100644
  endif()
  
 -project(VitaSurf VERSION 0.1.0 LANGUAGES C CXX)
-+project(VitaSurf VERSION 20.0.0 LANGUAGES C CXX)
++project(VitaSurf VERSION 21.0.0 LANGUAGES C CXX)
  
  include("${VITASDK}/share/vita.cmake" REQUIRED)
  
@@ -4043,11 +4043,11 @@ index 7837bee..9899a85 100644
  fb_osk:1
 diff --git a/resources/home-en.html b/resources/home-en.html
 new file mode 100644
-index 0000000..35d79b1
+index 0000000..3b05d9a
 --- /dev/null
 +++ b/resources/home-en.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV Modern Browser · VitaSurf MuseMod v20</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV Modern Browser · VitaSurf MuseMod v21</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -4062,7 +4062,7 @@ index 0000000..35d79b1
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV Modern Browser</h1><p class="sub">VitaSurf MuseMod v20 · Modified build</p><p class="tag">Web pages · Web player · Multilingual</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV Modern Browser</h1><p class="sub">VitaSurf MuseMod v21 · Modified build</p><p class="tag">Web pages · Web player · Multilingual</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="en"><input type="text" name="q" placeholder="Search keywords"> <input type="submit" value="Search"></form><p class="hint">Press Triangle for an address, or search here</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing Search</b><span>Search without verification</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>May ask to verify</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>Video site</span></a><a class="card" href="https://en.m.wikipedia.org/wiki/PlayStation_Vita"><b>Wikipedia</b><span>Look it up</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS test</span></a></div>
 +<div class="box"><h2>Complete features</h2><ul><li>Address and search: Triangle to enter, Square to reload, L/R back/forward</li><li>Bookmarks, history, downloads, settings, zoom: press Start for the menu</li><li>Touch: tap, drag to scroll, pinch to zoom; D-pad moves focus</li><li>Modern web: JavaScript, WebAssembly, CSS, images, forms, cookies</li></ul></div>
@@ -4071,11 +4071,11 @@ index 0000000..35d79b1
 \ No newline at end of file
 diff --git a/resources/home-ja.html b/resources/home-ja.html
 new file mode 100644
-index 0000000..3fe6aa4
+index 0000000..41d9eba
 --- /dev/null
 +++ b/resources/home-ja.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV モダンブラウザ · VitaSurf MuseMod v20</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV モダンブラウザ · VitaSurf MuseMod v21</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -4090,7 +4090,7 @@ index 0000000..3fe6aa4
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV モダンブラウザ</h1><p class="sub">VitaSurf MuseMod v20 · 改版</p><p class="tag">ウェブページ · ウェブプレーヤー · 多言語</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV モダンブラウザ</h1><p class="sub">VitaSurf MuseMod v21 · 改版</p><p class="tag">ウェブページ · ウェブプレーヤー · 多言語</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="ja"><input type="text" name="q" placeholder="検索キーワード"> <input type="submit" value="検索"></form><p class="hint">アドレスは △、ここでは検索できます</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing 検索</b><span>認証なしで検索</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>認証が出る場合あり</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>動画サイト</span></a><a class="card" href="https://ja.m.wikipedia.org/wiki/PlayStation_Vita"><b>ウィキペディア</b><span>調べる</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS テスト</span></a></div>
 +<div class="box"><h2>完整な機能</h2><ul><li>アドレスと検索：△ 入力、□ 再読み込み、L/R 戻る／進む</li><li>ブックマーク、履歴、ダウンロード、設定、ズーム：Start メニュー</li><li>タッチ：タップ、ドラッグ、ピンチズーム；方向キーでフォーカス</li><li>モダンウェブ：JavaScript、WebAssembly、CSS、画像、フォーム、Cookie</li></ul></div>
@@ -4099,11 +4099,11 @@ index 0000000..3fe6aa4
 \ No newline at end of file
 diff --git a/resources/home-zh-cn.html b/resources/home-zh-cn.html
 new file mode 100644
-index 0000000..2d2309e
+index 0000000..6e142f6
 --- /dev/null
 +++ b/resources/home-zh-cn.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 现代浏览器 · VitaSurf MuseMod v20</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 现代浏览器 · VitaSurf MuseMod v21</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -4118,7 +4118,7 @@ index 0000000..2d2309e
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 现代浏览器</h1><p class="sub">VitaSurf MuseMod v20 · 自制改版</p><p class="tag">支持网页 · 网页播放器 · 多语言</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 现代浏览器</h1><p class="sub">VitaSurf MuseMod v21 · 自制改版</p><p class="tag">支持网页 · 网页播放器 · 多语言</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="zh-CN"><input type="text" name="q" placeholder="搜索关键词"> <input type="submit" value="搜索"></form><p class="hint">输入网址请按 △，或在这里搜索</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing 搜索</b><span>搜索网页（不用验证）</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>可能要验证</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>视频网站</span></a><a class="card" href="https://zh.m.wikipedia.org/wiki/PlayStation_Vita"><b>中文维基百科</b><span>查资料</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS 测试</span></a></div>
 +<div class="box"><h2>完整功能</h2><ul><li>网址与搜索：△ 输入、□ 刷新、L/R 上一页／下一页</li><li>书签、历史、下载、设置、缩放：按 Start 开菜单</li><li>触控：点按、拖动滚动、双指缩放；方向键移动焦点</li><li>现代网页：JavaScript、WebAssembly、CSS、图片、表单、Cookie</li></ul></div>
@@ -4148,7 +4148,7 @@ index 751c246..e7d5794 100644
  off, every line below stays "not run".</p>
  
 diff --git a/resources/vitasurf.html b/resources/vitasurf.html
-index e3649fe..5a5c868 100644
+index e3649fe..758d847 100644
 --- a/resources/vitasurf.html
 +++ b/resources/vitasurf.html
 @@ -1,102 +1,21 @@
@@ -4254,7 +4254,7 @@ index e3649fe..5a5c868 100644
 -empty file named verbose in that folder for a detailed log.</p>
 -</body>
 -</html>
-+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 現代瀏覽器 · VitaSurf MuseMod v20</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 現代瀏覽器 · VitaSurf MuseMod v21</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -4269,7 +4269,7 @@ index e3649fe..5a5c868 100644
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 現代瀏覽器</h1><p class="sub">VitaSurf MuseMod v20 · 自製改版</p><p class="tag">支援網頁 · 網頁播放器 · 多語言</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 現代瀏覽器</h1><p class="sub">VitaSurf MuseMod v21 · 自製改版</p><p class="tag">支援網頁 · 網頁播放器 · 多語言</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="zh-TW"><input type="text" name="q" placeholder="搜尋關鍵字"> <input type="submit" value="搜尋"></form><p class="hint">輸入網址請按 △，或在這裡搜尋</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing 搜尋</b><span>搜尋網頁（不用驗證）</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>可能要驗證</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>影片網站</span></a><a class="card" href="https://zh.m.wikipedia.org/wiki/PlayStation_Vita"><b>中文維基百科</b><span>查資料</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS 測試</span></a></div>
 +<div class="box"><h2>完整功能</h2><ul><li>網址與搜尋：△ 輸入、□ 重新整理、L/R 上一頁／下一頁</li><li>書籤、歷史、下載、設定、縮放：按 Start 開選單</li><li>觸控：點按、拖動捲動、雙指縮放；方向鍵移動焦點</li><li>現代網頁：JavaScript、WebAssembly、CSS、圖片、表單、Cookie</li></ul></div>
@@ -4470,10 +4470,10 @@ index 042e40b..b4d54bb 100644
  		char title[TITLE_MAX + 1];
 diff --git a/vita/input/vita_i18n.h b/vita/input/vita_i18n.h
 new file mode 100644
-index 0000000..187d26d
+index 0000000..c1bea54
 --- /dev/null
 +++ b/vita/input/vita_i18n.h
-@@ -0,0 +1,421 @@
+@@ -0,0 +1,425 @@
 +/* MuseMod v2: menu/settings language. Default Traditional Chinese;
 + * choice saved in ux0:data/VitaSurf/language. UI text is drawn by
 + * fbtk/font_freetype, which falls back to the system ScePvf fonts
@@ -4893,7 +4893,11 @@ index 0000000..187d26d
 +	FILE *f = fopen("ux0:data/VitaSurf/language", "w");
 +	if (f != NULL) { fprintf(f, "%s\n", vita_lang_codes[next]); fclose(f); }
 +}
-+static const char *vita_tr(enum vita_str s) { return vita_str_table[s][vita_lang()]; }
++static const char *vita_tr(enum vita_str s) {
++	if (s < 0 || s >= VS_COUNT) return "";
++	{ const char *t = vita_str_table[s][vita_lang()];
++	  return t != NULL ? t : ""; }
++}
 +#endif
 diff --git a/vita/input/vita_input.c b/vita/input/vita_input.c
 index b536901..938cc6b 100644
@@ -5057,7 +5061,7 @@ index b536901..938cc6b 100644
  
  struct browser_window *vita_window_nth(int i)
 diff --git a/vita/input/vita_menu.c b/vita/input/vita_menu.c
-index 356cd9a..540794e 100644
+index 356cd9a..7c71d59 100644
 --- a/vita/input/vita_menu.c
 +++ b/vita/input/vita_menu.c
 @@ -39,6 +39,7 @@
@@ -5208,12 +5212,14 @@ index 356cd9a..540794e 100644
  /** The current page's URL as a string, or NULL for local pages. */
  static char *current_url(void)
  {
-@@ -1147,6 +1166,15 @@ static void activate(enum item item, int entry)
+@@ -1147,6 +1166,17 @@ static void activate(enum item item, int entry)
  	case ITEM_ZOOM:
  		show(VIEW_ZOOM);
  		break;
 +	case ITEM_SITE_MODE: {
-+		bool desktop = !nsoption_bool(desktop_site);
++		bool desktop;
++		vita_breadcrumb("menu-site-mode");
++		desktop = !nsoption_bool(desktop_site);
 +		nsoption_set_bool(desktop_site, desktop);
 +		save_choices();
 +		vita_log("menu: site mode %s", desktop ? "desktop" : "mobile");
@@ -5224,7 +5230,7 @@ index 356cd9a..540794e 100644
  	case ITEM_SETTINGS:
  		/* the switches, by category (vita_settings.c): JavaScript,
  		 * images, dark mode, phone layouts, mobile sites, the cache
-@@ -1182,22 +1210,24 @@ static void activate(enum item item, int entry)
+@@ -1182,22 +1212,24 @@ static void activate(enum item item, int entry)
  		break;
  	}
  	case ITEM_WINDOWS:
@@ -5254,7 +5260,7 @@ index 356cd9a..540794e 100644
  		}
  		break;
  	case ITEM_CLOSE_WINDOW:
-@@ -1259,6 +1289,18 @@ static void activate(enum item item, int entry)
+@@ -1259,6 +1291,18 @@ static void activate(enum item item, int entry)
  			vita_sitetest_start();
  		}
  		break;
@@ -5273,7 +5279,7 @@ index 356cd9a..540794e 100644
  	case ITEM_LOG:
  		vita_menu_close();
  		if (write_log_page()) {
-@@ -1329,66 +1371,70 @@ static void item_label(enum item item, char *buf, size_t len)
+@@ -1329,66 +1373,70 @@ static void item_label(enum item item, char *buf, size_t len)
  
  	switch (item) {
  	case ITEM_BOOKMARKS:
@@ -5362,7 +5368,7 @@ index 356cd9a..540794e 100644
  		break;
  	case ITEM_WINDOWS: {
  		int n = 0;
-@@ -1396,76 +1442,88 @@ static void item_label(enum item item, char *buf, size_t len)
+@@ -1396,76 +1444,88 @@ static void item_label(enum item item, char *buf, size_t len)
  		while (vita_window_nth(n) != NULL) {
  			n++;
  		}
@@ -5446,7 +5452,7 @@ index 356cd9a..540794e 100644
 +		break;
 +	case ITEM_TIME_SYNC: {
 +		char st[200];
-+		vita_time_sync_status(st, sizeof(st));
++		vita_time_sync_cached(st, sizeof(st));
 +		snprintf(buf, len, "%s: %.40s", vita_tr(VS_TIME_SYNC), st);
  		break;
 +	}
@@ -5471,7 +5477,19 @@ index 356cd9a..540794e 100644
  		break;
  	}
  }
-@@ -1493,7 +1551,8 @@ static void lay_out(void)
+@@ -1473,7 +1533,10 @@ static void item_label(enum item item, char *buf, size_t len)
+ static void add_slot(enum item item, int entry, int column, int row,
+ 		     int columns)
+ {
+-	struct slot *s = &slots[nslots++];
++	struct slot *s;
++	if (nslots >= MENU_SLOTS)
++		return; /* v21: never overflow slots */
++	s = &slots[nslots++];
+ 	int width = (MENU_WIDTH - (columns + 1) * MENU_PAD) / columns;
+ 
+ 	s->item = item;
+@@ -1493,7 +1556,8 @@ static void lay_out(void)
  		ITEM_HOME, ITEM_WINDOWS,
  		ITEM_FIND, ITEM_ZOOM,
  		ITEM_SAVE_IMAGE, ITEM_FILES,
@@ -5481,7 +5499,7 @@ index 356cd9a..540794e 100644
  		ITEM_CLOSE, ITEM_QUIT
  	};
  	static const enum item zoom_items[] = {
-@@ -1502,7 +1561,7 @@ static void lay_out(void)
+@@ -1502,7 +1566,7 @@ static void lay_out(void)
  	static const enum item tools_items[] = {
  		ITEM_SET_HOME, ITEM_WIFI_LOGIN, ITEM_VIDEOS,
  		ITEM_SITE_TEST, ITEM_LOG,
@@ -5490,7 +5508,7 @@ index 356cd9a..540794e 100644
  		ITEM_BUTTONS, ITEM_BACK
  	};
  	const enum item *items = NULL;
-@@ -1587,7 +1646,7 @@ static void entry_label(int i, char *buf, size_t len)
+@@ -1587,7 +1651,7 @@ static void entry_label(int i, char *buf, size_t len)
  		char text[TITLE_BYTES + 8];
  
  		if (i == 0) {
@@ -5499,7 +5517,7 @@ index 356cd9a..540794e 100644
  			return;
  		}
  		shorten(text, sizeof(text), suggested[i - 1]);
-@@ -1608,7 +1667,7 @@ static void entry_label(int i, char *buf, size_t len)
+@@ -1608,7 +1672,7 @@ static void entry_label(int i, char *buf, size_t len)
  		char name[TITLE_BYTES + 8];
  
  		shorten(name, sizeof(name), title != NULL ? title :
@@ -5508,7 +5526,7 @@ index 356cd9a..540794e 100644
  		snprintf(buf, len, "%s%s", bw != NULL && bw->window ==
  			 vita_input_window() ? "> " : "", name);
  		return;
-@@ -1627,7 +1686,7 @@ static void entry_label(int i, char *buf, size_t len)
+@@ -1627,7 +1691,7 @@ static void entry_label(int i, char *buf, size_t len)
  		return;
  	}
  	if (view == VIEW_BOOKMARKS) {
@@ -5517,7 +5535,7 @@ index 356cd9a..540794e 100644
  			bookmarks[i - 1].title);
  	} else if (view == VIEW_HISTORY) {
  		shorten(buf, len, history[i].title != NULL ? history[i].title :
-@@ -1642,10 +1701,11 @@ static void entry_label(int i, char *buf, size_t len)
+@@ -1642,10 +1706,11 @@ static void entry_label(int i, char *buf, size_t len)
  
  static void heading_label(char *buf, size_t len)
  {
@@ -5533,7 +5551,7 @@ index 356cd9a..540794e 100644
  
  	if (view == VIEW_FILES) {
  		size_t n;
-@@ -1653,23 +1713,30 @@ static void heading_label(char *buf, size_t len)
+@@ -1653,23 +1718,30 @@ static void heading_label(char *buf, size_t len)
  		vita_picker_heading(buf, len);
  		n = strlen(buf);
  		if (page_count() > 1 && n < len) {
@@ -5573,7 +5591,7 @@ index 356cd9a..540794e 100644
  	}
  }
  
-@@ -1793,8 +1860,8 @@ static bool build(void)
+@@ -1793,8 +1865,8 @@ static bool build(void)
  
  /* what a prompt asks: a heading, or none, over its buttons */
  struct prompt {
@@ -5584,7 +5602,7 @@ index 356cd9a..540794e 100644
  	int n;
  	fbtk_widget_t *window;
  	fbtk_widget_t *text;		/* the heading's */
-@@ -1807,22 +1874,22 @@ enum {
+@@ -1807,22 +1879,22 @@ enum {
  	PROMPT_COUNT
  };
  static struct prompt prompts[PROMPT_COUNT] = {
@@ -5622,7 +5640,7 @@ index 356cd9a..540794e 100644
  };
  
  static struct prompt *asking; /* the prompt on the screen, or NULL */
-@@ -1903,7 +1970,7 @@ static void prompt_show(struct prompt *p)
+@@ -1903,7 +1975,7 @@ static void prompt_show(struct prompt *p)
  {
  	bool dark = nsoption_bool(prefer_dark_mode);
  	colour bg = dark ? COLOUR_DARK_BG : COLOUR_BG;
@@ -5631,7 +5649,7 @@ index 356cd9a..540794e 100644
  	int height = top + p->n * PROMPT_ROW + MENU_PAD;
  	int i;
  
-@@ -1919,7 +1986,7 @@ static void prompt_show(struct prompt *p)
+@@ -1919,7 +1991,7 @@ static void prompt_show(struct prompt *p)
  		if (p->window == NULL) {
  			return;
  		}
@@ -5640,7 +5658,7 @@ index 356cd9a..540794e 100644
  			fbtk_widget_t *text = fbtk_create_text(p->window,
  					MENU_PAD, MENU_PAD,
  					PROMPT_WIDTH - 2 * MENU_PAD,
-@@ -1927,7 +1994,7 @@ static void prompt_show(struct prompt *p)
+@@ -1927,7 +1999,7 @@ static void prompt_show(struct prompt *p)
  					dark ? COLOUR_DARK_ROW_TEXT :
  					COLOUR_ROW_TEXT, false);
  
@@ -5649,7 +5667,7 @@ index 356cd9a..540794e 100644
  			p->text = text;
  		}
  		for (i = 0; i < p->n; i++) {
-@@ -1940,10 +2007,15 @@ static void prompt_show(struct prompt *p)
+@@ -1940,10 +2012,15 @@ static void prompt_show(struct prompt *p)
  					dark ? COLOUR_DARK_ROW_TEXT :
  					COLOUR_ROW_TEXT,
  					prompt_click, (void *)(intptr_t)i);
@@ -5666,7 +5684,7 @@ index 356cd9a..540794e 100644
  	prompt_selected = 0;
  	prompt_labels();
  	vita_surface_hold_progress(true);
-@@ -1966,7 +2038,7 @@ void vita_menu_login_prompt(const char *host)
+@@ -1966,7 +2043,7 @@ void vita_menu_login_prompt(const char *host)
  		vita_autofill_answer(1);	/* it could not be shown */
  		return;
  	}
@@ -5675,7 +5693,7 @@ index 356cd9a..540794e 100644
  	fbtk_set_text(asking->text, heading);
  }
  
-@@ -2043,6 +2115,426 @@ void vita_menu_progress(const char *label, int percent)
+@@ -2043,6 +2120,426 @@ void vita_menu_progress(const char *label, int percent)
  	fbtk_request_redraw(bar);
  }
  
@@ -6102,7 +6120,7 @@ index 356cd9a..540794e 100644
  /* ------------------------------------------------------------------------ */
  /* Entry points                                                             */
  
-@@ -2050,11 +2542,14 @@ bool vita_menu_is_open(void)
+@@ -2050,11 +2547,14 @@ bool vita_menu_is_open(void)
  {
  	/* the settings screen is the menu's too: it takes the buttons
  	 * and holds the page still while it is up */
@@ -6118,7 +6136,7 @@ index 356cd9a..540794e 100644
  	if (menu_open && menu != NULL) {
  		fbtk_request_redraw(menu);
  	}
-@@ -2083,6 +2578,10 @@ void vita_menu_restyle(void)
+@@ -2083,6 +2583,10 @@ void vita_menu_restyle(void)
  		fbtk_destroy_widget(bar);
  		bar = NULL;
  	}
@@ -6129,7 +6147,7 @@ index 356cd9a..540794e 100644
  }
  
  void vita_menu_open_at_settings(void)
-@@ -2101,6 +2600,7 @@ void vita_menu_open_at_settings(void)
+@@ -2101,6 +2605,7 @@ void vita_menu_open_at_settings(void)
  
  void vita_menu_close(void)
  {
@@ -6137,7 +6155,15 @@ index 356cd9a..540794e 100644
  	vita_settings_close();
  	if (asking != NULL) {
  		vita_surface_hold_progress(false);
-@@ -2141,8 +2641,20 @@ bool vita_menu_open_files(void)
+@@ -2124,6 +2629,7 @@ void vita_menu_close(void)
+ /** Open the menu at a list a page asked for. */
+ static bool open_view(enum view which)
+ {
++	vita_breadcrumb("menu-open");
+ 	if (vita_menu_is_open() || !build()) {
+ 		return false;
+ 	}
+@@ -2141,8 +2647,21 @@ bool vita_menu_open_files(void)
  	return open_view(VIEW_FILES);
  }
  
@@ -6151,6 +6177,7 @@ index 356cd9a..540794e 100644
 +
  void vita_menu_toggle(void)
  {
++	vita_breadcrumb("menu-toggle");
 +	if (windows_open) {
 +		windows_screen_close();
 +		return;
@@ -6158,7 +6185,7 @@ index 356cd9a..540794e 100644
  	if (vita_settings_is_open()) {
  		vita_settings_close();
  		return;
-@@ -2170,6 +2682,9 @@ bool vita_menu_key(enum nsfb_key_code_e key, bool down)
+@@ -2170,6 +2689,9 @@ bool vita_menu_key(enum nsfb_key_code_e key, bool down)
  	if (vita_settings_is_open()) {
  		return vita_settings_key(key, down);
  	}
@@ -6258,7 +6285,7 @@ index 02a4e2f..b4d3363 100644
  	} else {
  		snprintf(buf, len, "%s%s", n > 50 ? "..." : "",
 diff --git a/vita/input/vita_settings.c b/vita/input/vita_settings.c
-index 48cf1b4..ece5f42 100644
+index 48cf1b4..282a63f 100644
 --- a/vita/input/vita_settings.c
 +++ b/vita/input/vita_settings.c
 @@ -42,6 +42,7 @@
@@ -6390,7 +6417,7 @@ index 48cf1b4..ece5f42 100644
  	default:
  		break;
  	}
-@@ -311,7 +340,47 @@ static bool value_running(enum setting s)
+@@ -311,7 +340,49 @@ static bool value_running(enum setting s)
  static void change(enum setting s)
  {
  	const struct setting_info *i = &settings[s];
@@ -6428,7 +6455,9 @@ index 48cf1b4..ece5f42 100644
 +		return;
 +	}
 +	if (s == SET_DESKTOP_SITE) {
-+		bool desktop = !nsoption_bool(desktop_site);
++		bool desktop;
++		vita_breadcrumb("settings-site-mode");
++		desktop = !nsoption_bool(desktop_site);
 +		nsoption_set_bool(desktop_site, desktop);
 +		vita_menu_save_choices();
 +		vita_log("settings: site mode %s", desktop ? "desktop" : "mobile");
@@ -6439,7 +6468,7 @@ index 48cf1b4..ece5f42 100644
  
  	switch (s) {
  	case SET_JAVASCRIPT:
-@@ -331,10 +400,8 @@ static void change(enum setting s)
+@@ -331,10 +402,8 @@ static void change(enum setting s)
  		/* a page takes it as it is created (content_viewport_factor) */
  		nsoption_set_int(device_scale, on ? 150 : 100);
  		break;
@@ -6452,7 +6481,7 @@ index 48cf1b4..ece5f42 100644
  	case SET_CACHE:
  		vitasurf_set_cache_disabled(!on);
  		break;
-@@ -440,13 +507,15 @@ static int tab_click(fbtk_widget_t *widget, fbtk_callback_info *cbi)
+@@ -440,13 +509,15 @@ static int tab_click(fbtk_widget_t *widget, fbtk_callback_info *cbi)
  	return 1;
  }
  
@@ -6470,7 +6499,7 @@ index 48cf1b4..ece5f42 100644
  }
  
  /**
-@@ -479,11 +548,16 @@ static void set_about(const char *text)
+@@ -479,11 +550,16 @@ static void set_about(const char *text)
  			n = next;
  		}
  		if (n == 0 && at < len) {
@@ -6488,7 +6517,7 @@ index 48cf1b4..ece5f42 100644
  		}
  		memcpy(buf, text + at, n);
  		buf[n] = '\0';
-@@ -509,11 +583,20 @@ static void update(void)
+@@ -509,11 +585,20 @@ static void update(void)
  
  	if (window == NULL)
  		return;
@@ -6512,7 +6541,7 @@ index 48cf1b4..ece5f42 100644
  		fbtk_set_text(tabs[i], name);
  		fbtk_set_colours(tabs[i], i == (int)category ?
  				 COLOUR_SELECTED :
-@@ -535,8 +618,7 @@ static void update(void)
+@@ -535,8 +620,7 @@ static void update(void)
  			if (i != selected)
  				fetch_armed = false;
  			if (fetch_armed)
@@ -6522,7 +6551,7 @@ index 48cf1b4..ece5f42 100644
  					 VITA_CONFIRM_NAME);
  			else
  				vita_cdm_fetch_describe(label, sizeof(label),
-@@ -546,17 +628,35 @@ static void update(void)
+@@ -546,17 +630,35 @@ static void update(void)
  		} else if (i < nshown) {
  			enum setting s = shown[i];
  			bool v = value_of(s);
@@ -6543,7 +6572,7 @@ index 48cf1b4..ece5f42 100644
 +				snprintf(text, sizeof(text), "%s: %s", name, st);
 +			} else if (s == SET_TIME_SYNC) {
 +				char st[200];
-+				vita_time_sync_status(st, sizeof(st));
++				vita_time_sync_cached(st, sizeof(st));
 +				snprintf(text, sizeof(text), "%s: %s", name, st);
 +			} else if (s == SET_DESKTOP_SITE)
 +				snprintf(text, sizeof(text), "%s: %s", name,
@@ -6567,7 +6596,7 @@ index 48cf1b4..ece5f42 100644
  		} else {
  			text[0] = '\0';
  		}
-@@ -574,14 +674,17 @@ static void update(void)
+@@ -574,14 +676,17 @@ static void update(void)
  					about_text, sizeof(about_text));
  	} else if (selected < nshown) {
  		const struct setting_info *s = &settings[shown[selected]];
@@ -6592,7 +6621,7 @@ index 48cf1b4..ece5f42 100644
  			 VITA_CONFIRM_NAME, VITA_CANCEL_NAME);
  	}
  	set_about(about_text);
-@@ -616,11 +719,12 @@ static bool build(void)
+@@ -616,11 +721,12 @@ static bool build(void)
  	w = fbtk_create_text(window, SET_PAD, SET_PAD, SET_WIDTH - 2 * SET_PAD,
  			     SET_HEADER - SET_PAD, bg, COLOUR_HEAD_TEXT,
  			     false);
@@ -6608,6 +6637,14 @@ index 48cf1b4..ece5f42 100644
  		fbtk_set_text(w, head);
  	}
  
+@@ -666,6 +772,7 @@ bool vita_settings_is_open(void)
+ 
+ void vita_settings_open(void)
+ {
++	vita_breadcrumb("settings-open");
+ 	if (open_now)
+ 		return;
+ 	if (!build())
 diff --git a/vita/js/intl.js b/vita/js/intl.js
 index 75f7b94..04bc657 100644
 --- a/vita/js/intl.js
@@ -6925,7 +6962,7 @@ index 5c7bd09..3960a12 100644
  	framebuffer_schedule(STEP_MS, step, NULL);
  }
 diff --git a/vita/platform/vita_platform.c b/vita/platform/vita_platform.c
-index b7d0a68..f574b6b 100644
+index b7d0a68..a146feb 100644
 --- a/vita/platform/vita_platform.c
 +++ b/vita/platform/vita_platform.c
 @@ -47,6 +47,7 @@
@@ -6936,7 +6973,37 @@ index b7d0a68..f574b6b 100644
  
  #include "vita_platform.h"
  #include "vita_remote.h"
-@@ -190,6 +191,17 @@ void vita_options_floor(void)
+@@ -144,6 +145,29 @@ void vita_log_flush(void)
+ 	}
+ }
+ 
++/* MuseMod v21: crash breadcrumbs. Each stage is written and
++ * flushed synchronously, so after a C2-12828-1 crash log.txt
++ * shows the last stage reached. Before the log is open, append
++ * directly (data dir may not exist yet; failure is ignored). */
++void vita_breadcrumb(const char *stage)
++{
++	if (stage == NULL)
++		stage = "?";
++	if (logf != NULL && !log_private) {
++		vita_log("breadcrumb: %s", stage);
++		vita_log_flush();
++		return;
++	}
++	{
++		FILE *f = fopen(VITASURF_LOG_PATH, "a");
++		if (f != NULL) {
++			fprintf(f, "breadcrumb: %s\n", stage);
++			fflush(f);
++			fclose(f);
++		}
++	}
++}
++
+ /* exported interface documented in vita_platform.h */
+ void vita_options_floor(void)
+ {
+@@ -190,6 +214,17 @@ void vita_options_floor(void)
  	 * layout three times behind it, could not be gone back to, and was
  	 * still being drawn when the browser crashed in its redraw.
  	 */
@@ -6954,7 +7021,7 @@ index b7d0a68..f574b6b 100644
  	nsoption_set_bool(target_blank, false);
  	vita_log("options: %d fetchers, %d per host, memory cache %d MB, "
  		 "CSS animations %s at %d frames a second",
-@@ -1069,6 +1081,21 @@ static void ca_load(const char *path)
+@@ -1069,6 +1104,21 @@ static void ca_load(const char *path)
  		return;
  	}
  	ca_rejected = ret;
@@ -6976,7 +7043,7 @@ index b7d0a68..f574b6b 100644
  
  	/* the first certificate as it stands, for libcurl to parse */
  	b = strstr(pem, "-----BEGIN CERTIFICATE-----");
-@@ -1109,6 +1136,200 @@ int vita_tls_ca_shared(const char *path, const char **first_pem,
+@@ -1109,6 +1159,236 @@ int vita_tls_ca_shared(const char *path, const char **first_pem,
  	return 1;
  }
  
@@ -7003,11 +7070,19 @@ index b7d0a68..f574b6b 100644
 +static int vita_tz_offset_minutes(void)
 +{
 +	SceRtcTick utc, local;
-+	if (sceRtcGetCurrentTick(&utc) < 0 ||
-+	    sceRtcConvertUtcToLocalTime(&utc, &local) < 0)
++	long long off;
++	memset(&utc, 0, sizeof(utc));
++	memset(&local, 0, sizeof(local));
++	if (sceRtcGetCurrentTick(&utc) < 0 || utc.tick == 0 ||
++	    sceRtcConvertUtcToLocalTime(&utc, &local) < 0 ||
++	    local.tick == 0)
 +		return 480; /* Asia/Taipei default */
-+	return (int)(((long long)local.tick - (long long)utc.tick) /
-+		     1000000LL / 60LL);
++	off = ((long long)local.tick - (long long)utc.tick) /
++	      1000000LL / 60LL;
++	/* v21: never trust a wild tick difference (TZ parsing) */
++	if (off < -720 || off > 840)
++		return 480;
++	return (int)off;
 +}
 +
 +static void vita_time_zone_init(void)
@@ -7022,20 +7097,44 @@ index b7d0a68..f574b6b 100644
 +	vita_log("time: local zone offset %+d minutes, TZ=%s", off, tz);
 +}
 +
++static char time_sync_cache[200] = "press to check";
++
++int vita_time_sync_cached(char *buf, size_t len)
++{
++	if (buf != NULL && len > 0)
++		snprintf(buf, len, "%s", time_sync_cache);
++	return 0;
++}
++
 +int vita_time_sync_status(char *buf, size_t len)
 +{
++	vita_breadcrumb("time-sync-check");
 +	SceDateTime now;
 +	SceRtcTick cur, net;
 +	int off = vita_tz_offset_minutes();
 +	long long delta = 0;
-+	bool have_net = sceRtcGetCurrentTick(&cur) >= 0 &&
++	bool have_net;
++	memset(&cur, 0, sizeof(cur));
++	memset(&net, 0, sizeof(net));
++	/* v21: network tick only here, on explicit press, guarded */
++	have_net = sceRtcGetCurrentTick(&cur) >= 0 && cur.tick != 0 &&
 +		sceRtcGetCurrentNetworkTick(&net) >= 0 &&
 +		net.tick != 0;
 +	memset(&now, 0, sizeof(now));
-+	sceRtcGetCurrentClockLocalTime(&now);
-+	if (have_net)
++	if (sceRtcGetCurrentClockLocalTime(&now) < 0) {
++		now.year = 2026; now.month = 1; now.day = 1;
++	}
++	if (now.month < 1 || now.month > 12) now.month = 1;
++	if (now.day < 1 || now.day > 31) now.day = 1;
++	if (now.hour > 23) now.hour = 0;
++	if (now.minute > 59) now.minute = 0;
++	if (now.second > 59) now.second = 0;
++	if (have_net) {
 +		delta = ((long long)net.tick - (long long)cur.tick) /
 +			1000000LL;
++		if (delta > 31536000LL || delta < -31536000LL)
++			have_net = false; /* implausible: treat as no net */
++	}
 +	if (buf != NULL && len > 0) {
 +		if (have_net)
 +			snprintf(buf, len,
@@ -7053,6 +7152,10 @@ index b7d0a68..f574b6b 100644
 +				 off == 480 ? "Asia/Taipei" : "local",
 +				 off / 60, abs(off % 60));
 +	}
++	if (buf != NULL && len > 0)
++		snprintf(time_sync_cache, sizeof(time_sync_cache),
++			 "%s", buf);
++	vita_breadcrumb("time-sync-done");
 +	return have_net ? (int)delta : (-2147483647 - 1);
 +}
 +
@@ -7177,19 +7280,66 @@ index b7d0a68..f574b6b 100644
  void vita_tls_ca_attach(void *mbedtls_ssl_config)
  {
  	if (ca_state == 1 && mbedtls_ssl_config != NULL)
-@@ -1429,6 +1650,7 @@ int vita_platform_init(void)
+@@ -1429,6 +1709,7 @@ int vita_platform_init(void)
  	int ret;
  
  	start_time_us = sceKernelGetProcessTimeWide();
-+	vita_time_zone_init();
++	/* v21: TZ/sceRtc after log open, breadcrumb each stage */
  
  	/* Writable data directory. 0x80010011 is "already exists". */
  	mkdir_ret = sceIoMkdir(VITASURF_DATA_DIR, 0777);
+@@ -1454,6 +1735,9 @@ int vita_platform_init(void)
+ 		return -1;
+ 	}
+ 	setvbuf(logf, log_buf, _IOFBF, sizeof(log_buf));
++	vita_breadcrumb("init-log-open");
++	vita_time_zone_init();
++	vita_breadcrumb("init-tz-done");
+ 	vita_log("VitaSurf starting, build %s (%s), JavaScript engine %s",
+ 		 VITASURF_BUILD_ID, VITASURF_BUILD_SHA, VITASURF_JS_ENGINE);
+ 	/* the times on the lines count from here */
+@@ -1482,10 +1766,12 @@ int vita_platform_init(void)
+ 	if (freopen(VITASURF_STDOUT_PATH, "w", stdout) != NULL) {
+ 		setvbuf(stdout, NULL, _IOLBF, 0);
+ 	}
++	vita_breadcrumb("init-stderr-done");
+ 	vita_crash_init();
+ 
+ 	memset(&init_param, 0, sizeof(init_param));
+ 	memset(&boot_param, 0, sizeof(boot_param));
++	vita_breadcrumb("init-apputil");
+ 	ret = sceAppUtilInit(&init_param, &boot_param);
+ 	if (ret < 0) {
+ 		vita_log("sceAppUtilInit failed: 0x%08x", (unsigned int)ret);
+@@ -1515,10 +1801,13 @@ int vita_platform_init(void)
+ 	}
+ 
+ 	/* Layout and CSS are CPU bound; run at the maximum clocks. */
++	vita_breadcrumb("init-dialog-done");
+ 	set_clocks("startup");
+ 
+ 	/* Networking must be up before NetSurf registers the curl fetcher. */
++	vita_breadcrumb("init-net");
+ 	vita_net_init();
++	vita_breadcrumb("init-net-done");
+ 
+ 	log_selftest();
+ 	log_data_dir();
+@@ -1544,7 +1833,9 @@ int vita_platform_init(void)
+ 		 "on, fetches and compiled scripts are kept under "
+ 		 VITASURF_DATA_DIR);
+ 	vita_log_memory("startup");
++	vita_breadcrumb("init-cdm");
+ 	vita_cdm_startup();
++	vita_breadcrumb("init-done");
+ 
+ 	return logf != NULL ? 0 : -1;
+ }
 diff --git a/vita/platform/vita_platform.h b/vita/platform/vita_platform.h
-index 19f0f3a..a3cdef0 100644
+index 19f0f3a..858e11b 100644
 --- a/vita/platform/vita_platform.h
 +++ b/vita/platform/vita_platform.h
-@@ -305,6 +305,18 @@ int vita_tls_ca_shared(const char *path, const char **first_pem,
+@@ -305,6 +305,22 @@ int vita_tls_ca_shared(const char *path, const char **first_pem,
   */
  void vita_tls_ca_attach(void *mbedtls_ssl_config);
  
@@ -7204,6 +7354,10 @@ index 19f0f3a..a3cdef0 100644
 + * offset, network-time offset seconds. Returns offset seconds,
 + * or INT_MIN when network time is unavailable. */
 +int vita_time_sync_status(char *buf, size_t len);
++/** Cached status for labels: never touches network RTC (v21). */
++int vita_time_sync_cached(char *buf, size_t len);
++/** Synchronous startup/menu breadcrumb to log.txt (v21). */
++void vita_breadcrumb(const char *stage);
 +
  /**
   * Offer TLS 1.3's ChaCha20-Poly1305 and AES-128-GCM and not its other

@@ -1,3 +1,34 @@
+# VitaSurf MuseMod v21
+
+Asset: `VitaSurf-MuseMod-v21.vpk`
+Size: 22031751 bytes (21.0 MiB)
+SHA-256: 824fc24e4e1ac32faf05de9c4dd5d57edc6f21d44564ee1358d4d283c271ed74
+
+## 繁體中文
+- **當機修復深入版 C2-12828-1**：v20 退回安全記憶體仍當機。v21 查 v19 新程式：時間同步改懶載入（選單／設定標籤不再每次查網路時間，按下才查、失敗有保護），時區偏移夾在合理範圍、TZ 在記錄開啟後才設定，選單槽位與多語言字串加邊界保護。
+- **啟動記錄**：每個初始化階段與選單／設定開啟都同步寫 `ux0:data/VitaSurf/log.txt`（breadcrumb），再當機可看最後階段。
+- 電腦版／手機版切換、本地時間同步、憑證、驗證碼、多語言、Bing、視窗、卡修復、無橫幅圈圈會動無 X 保留。版本 **21.00**，首頁 v21。Title ID `VSRF00001` 覆蓋 v20 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v21 尚未在真實 PSV 實測，不宣稱已修好；全部網站不能保證，DRM 不播，Alpha，Google 登入未保證。再當機請傳 log.txt。
+
+## 简体中文
+- **崩溃修复深入版 C2-12828-1**：v20 退回安全内存仍崩溃。v21 查 v19 新程序：时间同步改懒加载（菜单／设置标签不再每次查网络时间，按下才查、失败有保护），时区偏移夹在合理范围、TZ 在记录开启后才设置，菜单槽位与多语言字符串加边界保护。
+- **启动记录**：每个初始化阶段与菜单／设置开启都同步写 `ux0:data/VitaSurf/log.txt`（breadcrumb），再崩溃可看最后阶段。
+- 电脑版／手机版切换、本地时间同步、证书、验证码、多语言、Bing、窗口、卡修复保留。版本 **21.00**，首页 v21。Title ID `VSRF00001` 覆盖 v20 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v21 尚未在真实 PSV 实测，不宣称已修好；全部网站不能保证，DRM 不播，Alpha，Google 登录未保证。再崩溃请传 log.txt。
+
+## English
+- **Deeper crash fix C2-12828-1**: v20 still crashed after safe memory budgets. v21 audits v19 code: time sync is lazy (menu/settings labels no longer query network time on every draw; only on press, guarded), timezone offset clamped, TZ set after the log opens, menu slots and i18n strings bounds-checked.
+- **Startup breadcrumbs**: every init stage and menu/settings open is synchronously logged to `ux0:data/VitaSurf/log.txt`, so a further crash shows the last stage.
+- Desktop/mobile switching, local time sync, certificates, captcha, multilingual UI, Bing, windows, lag fix kept. Version **21.00**, home v21. Title ID `VSRF00001`, installs over v20 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v21 not yet tested on a real PSV, not claimed fixed; not all websites guaranteed; DRM does not play; alpha; Google login not guaranteed. If it crashes again, send log.txt.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v20
 
 Asset: `VitaSurf-MuseMod-v20.vpk`
