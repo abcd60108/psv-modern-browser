@@ -1,3 +1,34 @@
+# VitaSurf MuseMod v13
+
+Asset: `VitaSurf-MuseMod-v13.vpk`
+Size: 22002090 bytes (21.0 MiB)
+SHA-256: 7bff53710819d0d11285dc764911b4b53c0ccb004ab5ff64ab9eca4f15958bca
+
+## 繁體中文
+- **網頁載入中其他不要卡**：載入工作改短時間切片（scheduler 一輪 50ms→12ms），主迴圈先處理排隊的輸入（捲動、選單、停止、視窗）並重畫，再跑下一段載入；忙碌提示 400ms→150ms 更早出現、可取消。單一大型 layout／script 仍可能短暫佔用主執行緒（PSV CPU 限制），但切片之間其他操作保持回應。
+- **播放影片時選單不閃爍**：選單／視窗開著時，影片執行緒不再搶著 present 畫面，選單由主執行緒畫一次保持穩定，工具列不閃。
+- 版本顯示 **13.00**，首頁標記 v13。驗證碼顯示與點擊位置（v12）、名稱、語言切換、多語言、Bing、視窗維持。Title ID `VSRF00001`，覆蓋 v12 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v13 尚未在真實 PSV 實測；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- **网页载入中其他不要卡**：载入工作改短时间切片（scheduler 一轮 50ms→12ms），主回圈先处理排队的输入（滚动、菜单、停止、窗口）并重画，再跑下一段载入；忙碌提示 400ms→150ms 更早出现、可取消。单一大型 layout／script 仍可能短暂占用主线程（PSV CPU 限制），但切片之间其他操作保持回应。
+- **播放影片时菜单不闪烁**：菜单／窗口开着时，影片线程不再抢着 present 画面，菜单由主线程画一次保持稳定，工具列不闪。
+- 版本显示 **13.00**，首页标记 v13。验证码显示与点击位置（v12）、名称、语言切换、多语言、Bing、窗口维持。Title ID `VSRF00001`，覆盖 v12 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v13 尚未在真实 PSV 实测；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- **Stay responsive while a page loads**: load work now runs in short time slices (scheduler round 50ms to 12ms); the main loop handles queued input (scroll, menu, stop, windows) and redraws before the next load slice; the busy overlay appears sooner (400ms to 150ms) and can cancel. A single large layout/script can still hold the main thread briefly (PSV CPU limit), but other controls respond between slices.
+- **No menu flicker during video playback**: while a menu/windows screen is open the video thread no longer presents frames over it; the menu is painted once by the main thread and stays steady, toolbar included.
+- Version shows **13.00**, home pages marked v13. Captcha display/tap position (v12), name, language switching, multilingual menus, Bing, windows unchanged. Title ID `VSRF00001`, installs over v12 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v13 not yet tested on a real PSV. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v12
 
 Asset: `VitaSurf-MuseMod-v12.vpk`

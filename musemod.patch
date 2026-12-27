@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index ac44e23..ccb1b02 100644
+index ac44e23..8e79417 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -21,11 +21,11 @@ if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
@@ -7,7 +7,7 @@ index ac44e23..ccb1b02 100644
  endif()
  
 -project(VitaSurf VERSION 0.1.0 LANGUAGES C CXX)
-+project(VitaSurf VERSION 12.0.0 LANGUAGES C CXX)
++project(VitaSurf VERSION 13.0.0 LANGUAGES C CXX)
  
  include("${VITASDK}/share/vita.cmake" REQUIRED)
  
@@ -523,6 +523,3089 @@ index 0000000..c1ef2af
 + /**
 +  * Whether an iframe's box sits in a positioned ancestor (MuseMod),
 +  * where a redraw rectangle in page coordinates is not where the
+diff --git a/patches/1020-netsurf-load-responsiveness.patch b/patches/1020-netsurf-load-responsiveness.patch
+new file mode 100644
+index 0000000..5e0e552
+--- /dev/null
++++ b/patches/1020-netsurf-load-responsiveness.patch
+@@ -0,0 +1,3077 @@
++diff --git a/frontends/framebuffer/gui.c b/frontends/framebuffer/gui.c
++index 5bfc8227b..c8696f719 100644
++--- a/frontends/framebuffer/gui.c
+++++ b/frontends/framebuffer/gui.c
++@@ -29,12 +29,14 @@
++ #include <libnsfb_plot.h>
++ #include <libnsfb_event.h>
++ 
+++#include "utils/word_break.h"
++ #include "utils/utils.h"
++ #include "utils/nsoption.h"
++ #include "utils/filepath.h"
++ #include "utils/log.h"
++ #include "utils/messages.h"
++ #include "netsurf/browser_window.h"
+++#include "desktop/browser_private.h"
++ #include "netsurf/keypress.h"
++ #include "desktop/browser_history.h"
++ #include "netsurf/plotters.h"
++@@ -42,7 +44,12 @@
++ #include "netsurf/misc.h"
++ #include "netsurf/netsurf.h"
++ #include "netsurf/cookie_db.h"
+++#ifdef __vita__
+++#include "netsurf/url_db.h"
+++#endif
++ #include "content/fetch.h"
+++#include "html/html.h"
+++#include "image/image_cache.h"
++ 
++ #include "framebuffer/gui.h"
++ #include "framebuffer/fbtk.h"
++@@ -51,14 +58,30 @@
++ #include "framebuffer/findfile.h"
++ #include "framebuffer/image_data.h"
++ #include "framebuffer/font.h"
+++
+++#ifdef __vita__
+++#include "vita_platform.h"
+++#include "vita_surface.h"
+++#endif
++ #include "framebuffer/clipboard.h"
++ #include "framebuffer/fetch.h"
++ #include "framebuffer/bitmap.h"
+++#include "desktop/bitmap.h"
++ #include "framebuffer/local_history.h"
++ #include "framebuffer/corewindow.h"
++ 
+++#ifdef __vita__
+++#include "vita_input.h"
+++#include "vita_menu.h"
+++#endif
+++
++ 
+++#ifdef __vita__
+++/* MuseMod: Windows button where local history was; history is in Start menu */
+++#define NSFB_TOOLBAR_DEFAULT_LAYOUT "bwfsrutc"
+++#else
++ #define NSFB_TOOLBAR_DEFAULT_LAYOUT "blfsrutc"
+++#endif
++ 
++ fbtk_widget_t *fbtk;
++ 
++@@ -69,6 +92,9 @@ struct gui_window *search_current_window;
++ struct gui_window *window_list = NULL;
++ 
++ /* private data for browser user widget */
+++/* images a browser widget remembers to draw again (VitaSurf) */
+++#define FB_IMAGES_WAITING_MAX 32
+++
++ struct browser_widget_s {
++ 	struct browser_window *bw; /**< The browser window connected to this gui window */
++ 	int scrollx, scrolly; /**< scroll offsets. */
++@@ -82,6 +108,17 @@ struct browser_widget_s {
++ 			    * needs to pan the window.
++ 			    */
++ 	int panx, pany; /**< Panning required. */
+++
+++	/*
+++	 * Images drawn as nothing while their decoding waited (VitaSurf),
+++	 * in document pixels at the current scale (a redraw's plot
+++	 * coordinates less its origin), so a scroll does not move them.
+++	 * Each is drawn again, on its own, once decoding may go on.
+++	 */
+++	struct rect images_waiting[FB_IMAGES_WAITING_MAX];
+++	const void *images_key[FB_IMAGES_WAITING_MAX]; /**< what each waits on */
+++	int images_waiting_n;
+++	bool images_flush; /**< the redraw is for them alone */
++ };
++ 
++ static struct gui_drag {
++@@ -221,6 +258,226 @@ widget_scroll_x(struct gui_window *gw, int x, bool abs)
++ 	fbtk_set_scroll_position(gw->hscroll, bwidget->scrollx + bwidget->panx);
++ }
++ 
+++/*
+++ * Decode pacing (VitaSurf): while the view has moved within the last
+++ * FB_IMAGE_HOLD_US, large images wait; otherwise decoding stops for
+++ * the frame once it has used FB_IMAGE_BUDGET_US, after the first. The
+++ * figures are Vita_Suwayomi's: it holds uploads until a scroll has been
+++ * still for six frames, and gives them 8 ms of a frame.
+++ */
+++#define FB_IMAGE_HOLD_US 100000
+++#define FB_IMAGE_BUDGET_US 8000
+++/* how soon the loop looks again while the decode thread works (ms) */
+++#define FB_DECODER_POLL_MS 16
+++#ifdef __vita__
+++static unsigned long long fb_last_move_us;
+++#endif
+++
+++/* pinned boxes a pan redraws in place of the whole screen (VitaSurf) */
+++#define FB_PINNED_MAX 32
+++#define FB_PINNED_MARGIN 8
+++#ifdef __vita__
+++static unsigned int fb_pan_moves, fb_pan_pinned_redraws, fb_pan_whole;
+++static unsigned long long fb_pan_move_us;
+++/*
+++ * Where the drawing part of a frame goes (VitaSurf): every fb_redraw, the
+++ * area it covered and its putting the result on the screen, and those
+++ * made for pinned boxes and for images that waited on the decoder.
+++ */
+++static unsigned int fb_redraws, fb_redraw_kpx;
+++static unsigned long long fb_redraw_us, fb_update_us, fb_pinned_us;
+++static unsigned long long fb_waiting_us;
+++/* a redraw this slow is logged on its own, at most four a second */
+++#define FB_SLOW_REDRAW_US 40000ull
+++static unsigned long long fb_slow_logged_us;
+++#endif
+++static void fb_redraw(fbtk_widget_t *widget,
+++		      struct browser_widget_s *bwidget,
+++		      struct browser_window *bw);
+++
+++static long fb_area(const struct rect *r)
+++{
+++	return (long)(r->x1 - r->x0) * (long)(r->y1 - r->y0);
+++}
+++
+++/**
+++ * Merge areas that touch or overlap into their unions, where a union
+++ * covers no more than the two areas apart (VitaSurf): a header and a
+++ * sidebar that meet at a corner stay two, since their union would be
+++ * most of the screen. Returns how many areas are left.
+++ */
+++static int fb_merge_areas(struct rect *a, int n)
+++{
+++	bool merged = true;
+++	int i, j;
+++
+++	while (merged) {
+++		merged = false;
+++		for (i = 0; i < n && !merged; i++) {
+++			for (j = i + 1; j < n && !merged; j++) {
+++				struct rect u;
+++
+++				if (a[i].x0 > a[j].x1 || a[j].x0 > a[i].x1 ||
+++				    a[i].y0 > a[j].y1 || a[j].y0 > a[i].y1)
+++					continue;
+++				u.x0 = a[i].x0 < a[j].x0 ? a[i].x0 : a[j].x0;
+++				u.y0 = a[i].y0 < a[j].y0 ? a[i].y0 : a[j].y0;
+++				u.x1 = a[i].x1 > a[j].x1 ? a[i].x1 : a[j].x1;
+++				u.y1 = a[i].y1 > a[j].y1 ? a[i].y1 : a[j].y1;
+++				if (fb_area(&u) > fb_area(&a[i]) +
+++						fb_area(&a[j]))
+++					continue;
+++				a[i] = u;
+++				a[j] = a[--n];
+++				merged = true;
+++			}
+++		}
+++	}
+++	return n;
+++}
+++
+++/** Add a waiting image's place, once (VitaSurf). */
+++static void
+++fb_images_add(struct browser_widget_s *bwidget, const struct rect *d,
+++	      const void *key)
+++{
+++	struct rect *m;
+++	int j;
+++
+++	for (j = 0; j < bwidget->images_waiting_n; j++) {
+++		struct rect *w = &bwidget->images_waiting[j];
+++
+++		if (w->x0 == d->x0 && w->y0 == d->y0 &&
+++		    w->x1 == d->x1 && w->y1 == d->y1) {
+++			bwidget->images_key[j] = key;
+++			return;
+++		}
+++	}
+++	if (bwidget->images_waiting_n < FB_IMAGES_WAITING_MAX) {
+++		bwidget->images_key[bwidget->images_waiting_n] = key;
+++		bwidget->images_waiting[bwidget->images_waiting_n++] = *d;
+++		return;
+++	}
+++	/* a merged area waits on nothing in particular */
+++	bwidget->images_key[FB_IMAGES_WAITING_MAX - 1] = NULL;
+++	m = &bwidget->images_waiting[FB_IMAGES_WAITING_MAX - 1];
+++	if (d->x0 < m->x0) m->x0 = d->x0;
+++	if (d->y0 < m->y0) m->y0 = d->y0;
+++	if (d->x1 > m->x1) m->x1 = d->x1;
+++	if (d->y1 > m->y1) m->y1 = d->y1;
+++}
+++
+++/**
+++ * Remember where the redraw just made left images out, in document
+++ * pixels (VitaSurf): origin is where the redraw put the document's top
+++ * left corner. The list merges into its last entry once full.
+++ */
+++static void
+++fb_images_waited(struct browser_widget_s *bwidget, int ox, int oy)
+++{
+++	struct rect r[FB_IMAGES_WAITING_MAX];
+++	const void *key[FB_IMAGES_WAITING_MAX];
+++	int n, i;
+++
+++	n = image_cache_take_deferred(r, key, FB_IMAGES_WAITING_MAX);
+++	for (i = 0; i < n; i++) {
+++		struct rect d;
+++
+++		d.x0 = r[i].x0 - ox;
+++		d.y0 = r[i].y0 - oy;
+++		d.x1 = r[i].x1 - ox;
+++		d.y1 = r[i].y1 - oy;
+++		fb_images_add(bwidget, &d, key[i]);
+++	}
+++}
+++
+++/**
+++ * Draw again the images that waited, one at a time, until this frame's
+++ * decoding budget is spent (VitaSurf). One left off the screen by a
+++ * scroll since is dropped: it is drawn, and decoded, when it comes
+++ * back into view. One the decode thread still has waits, and what is
+++ * not reached stays for the next frame. Drawing a decoded image is
+++ * not free either (a scaled copy is made the first time), so the
+++ * redraws themselves stop after FB_IMAGE_BUDGET_US.
+++ */
+++static void
+++fb_images_draw_waiting(fbtk_widget_t *widget,
+++		       struct browser_widget_s *bwidget,
+++		       struct browser_window *bw)
+++{
+++	struct rect left[FB_IMAGES_WAITING_MAX];
+++	const void *left_key[FB_IMAGES_WAITING_MAX];
+++	int n = bwidget->images_waiting_n, i, kept = 0;
+++	int width = fbtk_get_width(widget);
+++	int height = fbtk_get_height(widget);
+++	nsfb_bbox_t queued = bwidget->redraw_box;
+++	bool queued_required = bwidget->redraw_required;
+++	uint64_t t0 = vitasurf_clock_us();
+++	bool drew = false;
+++
+++	memcpy(left, bwidget->images_waiting, sizeof(left[0]) * n);
+++	memcpy(left_key, bwidget->images_key, sizeof(left_key[0]) * n);
+++	bwidget->images_waiting_n = 0;
+++	for (i = 0; i < n; i++) {
+++		int x0 = left[i].x0 - bwidget->scrollx;
+++		int y0 = left[i].y0 - bwidget->scrolly;
+++		int x1 = left[i].x1 - bwidget->scrollx;
+++		int y1 = left[i].y1 - bwidget->scrolly;
+++
+++		if (x0 < 0) x0 = 0;
+++		if (y0 < 0) y0 = 0;
+++		if (x1 > width) x1 = width;
+++		if (y1 > height) y1 = height;
+++		if (x1 <= x0 || y1 <= y0) {
+++			continue;
+++		}
+++		if (!image_cache_ready(left_key[i]) ||
+++		    image_cache_frame_spent() ||
+++		    (drew && vitasurf_clock_us() - t0 >= FB_IMAGE_BUDGET_US)) {
+++			/* for the next frame, with any this one adds */
+++			left_key[kept] = left_key[i];
+++			left[kept++] = left[i];
+++			continue;
+++		}
+++		bwidget->redraw_box.x0 = x0;
+++		bwidget->redraw_box.y0 = y0;
+++		bwidget->redraw_box.x1 = x1;
+++		bwidget->redraw_box.y1 = y1;
+++		fb_redraw(widget, bwidget, bw);
+++		drew = true;
+++	}
+++	for (i = 0; i < kept; i++) {
+++		fb_images_add(bwidget, &left[i], left_key[i]);
+++	}
+++	/* fb_redraw cleared these */
+++	bwidget->redraw_box = queued;
+++	bwidget->redraw_required = queued_required;
+++}
+++
+++/**
+++ * Move part of the browser's picture for a pan. On the Vita nothing is
+++ * copied (VitaSurf): the screen texture and the shadow buffer are both
+++ * read from an offset that the move changes. The texture copy used to
+++ * be most of a screen at about 12 ms each step of scrolling, and the
+++ * shadow buffer's two megabytes after it 160 to 300 ms of each second
+++ * of scrolling Yamtrack.
+++ */
+++static void
+++fb_pan_copy(nsfb_t *nsfb, nsfb_bbox_t *srcbox, nsfb_bbox_t *dstbox,
+++	    const nsfb_bbox_t *view)
+++{
+++#ifdef __vita__
+++	if (vita_surface_scroll(view, dstbox->x0 - srcbox->x0,
+++				dstbox->y0 - srcbox->y0)) {
+++		vita_surface_scroll_done();
+++		return;
+++	}
+++#else
+++	(void)view;
+++#endif
+++	nsfb_plot_copy(nsfb, srcbox, nsfb, dstbox);
+++}
+++
++ static void
++ fb_pan(fbtk_widget_t *widget,
++        struct browser_widget_s *bwidget,
++@@ -232,6 +489,25 @@ fb_pan(fbtk_widget_t *widget,
++ 	int height;
++ 	nsfb_bbox_t srcbox;
++ 	nsfb_bbox_t dstbox;
+++	nsfb_bbox_t view;
+++	struct rect pinned[FB_PINNED_MAX];
+++	int pinned_n;
+++	int dx, dy, i;
+++	struct rect held, held_pin;
+++	int hold = 0;	/* rows at the top that stay as they are */
+++	/* a redraw asked for before the move and not yet done: the stale
+++	 * pixels it was to cover move with the picture (VitaSurf) */
+++	bool stale_queued = bwidget->redraw_required;
+++	nsfb_bbox_t stale_box = bwidget->redraw_box;
+++	int stale_dx = bwidget->panx, stale_dy = bwidget->pany;
+++#ifdef __vita__
+++	unsigned long long move_t0 = vita_now_us();
+++
+++	fb_last_move_us = move_t0;
+++	/* for the page: an arriving image's layout waits for the view
+++	 * to stop (VitaSurf) */
+++	nsu_getmonotonic_ms(&vitasurf_view_moved_ms);
+++#endif
++ 
++ 	nsfb_t *nsfb = fbtk_get_nsfb(widget);
++ 
++@@ -243,10 +519,42 @@ fb_pan(fbtk_widget_t *widget,
++ 
++ 	x = fbtk_get_absx(widget);
++ 	y = fbtk_get_absy(widget);
+++	view.x0 = x;
+++	view.y0 = y;
+++	view.x1 = x + width;
+++	view.y1 = y + height;
++ 
++ 	/* if the pan exceeds the viewport size just redraw the whole area */
+++	/* A pan moves what is on screen and draws only the strip that
+++	 * was uncovered. A sticky or fixed box has to stay where it is
+++	 * while the rest moves: the places each was last drawn, and where
+++	 * the move has carried its old picture, are drawn again after the
+++	 * move (VitaSurf). A page with more of them than can be told is
+++	 * drawn whole instead, as every pinned page was: Yamtrack and
+++	 * GitHub both have a sticky header, so each step of scrolling
+++	 * them drew the whole screen. */
+++	pinned_n = 0;
+++	if (html_pins_to_viewport(browser_window_get_content(bw))) {
+++		/* the screen, and as far off it as the move reaches */
+++		struct rect area;
+++		int ax = abs(bwidget->panx) + FB_PINNED_MARGIN;
+++		int ay = abs(bwidget->pany) + FB_PINNED_MARGIN;
+++
+++		area.x0 = x - ax;
+++		area.y0 = y - ay;
+++		area.x1 = x + width + ax;
+++		area.y1 = y + height + ay;
+++		pinned_n = html_pinned_rects(browser_window_get_content(bw),
+++				&area, pinned, FB_PINNED_MAX);
+++#ifdef __vita__
+++		if (pinned_n < 0) {
+++			fb_pan_whole++;
+++		}
+++#endif
+++	}
++ 	if (bwidget->pany >= height || bwidget->pany <= -height ||
++-	    bwidget->panx >= width || bwidget->panx <= -width) {
+++	    bwidget->panx >= width || bwidget->panx <= -width ||
+++	    pinned_n < 0 || fbtk_get_cover(widget, &dstbox)) {
++ 
++ 		bwidget->scrolly += bwidget->pany;
++ 		bwidget->scrollx += bwidget->panx;
++@@ -259,7 +567,58 @@ fb_pan(fbtk_widget_t *widget,
++ 		return;
++ 	}
++ 
++-	if (bwidget->pany < 0) {
+++	/*
+++	 * An opaque header held at the top of the view, painted over all
+++	 * that moves (VitaSurf): only the rows under it move, and its own
+++	 * pixels are left where they are. Drawn again on every step of
+++	 * the scroll it took 50 ms on the Vita, most of it the posters
+++	 * and card shadows under it that it then covered; Yamtrack's
+++	 * header held scrolling there to 12 frames a second.
+++	 */
+++	if (pinned_n > 0 && bwidget->panx == 0 && bwidget->pany != 0) {
+++		struct rect vr;
+++
+++		vr.x0 = x;
+++		vr.y0 = y;
+++		vr.x1 = x + width;
+++		vr.y1 = y + height;
+++		if (html_pinned_held(browser_window_get_content(bw), &vr,
+++				bwidget->scrolly, bwidget->pany, &held,
+++				&held_pin)) {
+++			hold = held.y1 - y;
+++			if (hold + abs(bwidget->pany) >= height)
+++				hold = 0;
+++		}
+++	}
+++
+++	if (hold > 0) {
+++		nsfb_bbox_t moving = view;
+++
+++		moving.y0 = y + hold;
+++		if (bwidget->pany > 0) {
+++			srcbox.y0 = y + hold + bwidget->pany;
+++			srcbox.y1 = y + height;
+++			dstbox.y0 = y + hold;
+++			dstbox.y1 = y + height - bwidget->pany;
+++		} else {
+++			srcbox.y0 = y + hold;
+++			srcbox.y1 = y + height + bwidget->pany;
+++			dstbox.y0 = y + hold - bwidget->pany;
+++			dstbox.y1 = y + height;
+++		}
+++		srcbox.x0 = dstbox.x0 = x;
+++		srcbox.x1 = dstbox.x1 = x + width;
+++		fb_pan_copy(nsfb, &srcbox, &dstbox, &moving);
+++
+++		bwidget->scrolly += bwidget->pany;
+++		if (bwidget->pany > 0) {
+++			fb_queue_redraw(widget, 0, height - bwidget->pany,
+++					width, height);
+++		} else {
+++			fb_queue_redraw(widget, 0, hold, width,
+++					hold - bwidget->pany);
+++		}
+++	} else if (bwidget->pany < 0) {
++ 		/* pan up by less then viewport height */
++ 		srcbox.x0 = x;
++ 		srcbox.y0 = y;
++@@ -272,7 +631,7 @@ fb_pan(fbtk_widget_t *widget,
++ 		dstbox.y1 = dstbox.y0 + height + bwidget->pany;
++ 
++ 		/* move part that remains visible up */
++-		nsfb_plot_copy(nsfb, &srcbox, nsfb, &dstbox);
+++		fb_pan_copy(nsfb, &srcbox, &dstbox, &view);
++ 
++ 		/* redraw newly exposed area */
++ 		bwidget->scrolly += bwidget->pany;
++@@ -291,7 +650,7 @@ fb_pan(fbtk_widget_t *widget,
++ 		dstbox.y1 = dstbox.y0 + height - bwidget->pany;
++ 
++ 		/* move part that remains visible down */
++-		nsfb_plot_copy(nsfb, &srcbox, nsfb, &dstbox);
+++		fb_pan_copy(nsfb, &srcbox, &dstbox, &view);
++ 
++ 		/* redraw newly exposed area */
++ 		bwidget->scrolly += bwidget->pany;
++@@ -299,6 +658,19 @@ fb_pan(fbtk_widget_t *widget,
++ 				width, height);
++ 	}
++ 
+++#ifdef __vita__
+++	/*
+++	 * A move both ways uncovers a strip along the bottom or top and
+++	 * one along a side (VitaSurf). Queued together they were drawn as
+++	 * the one box round both, which is the whole view: on GitHub,
+++	 * wider than the screen, a stick held a little off straight drew
+++	 * the whole page, 80 ms, three times a second. The first strip is
+++	 * drawn on its own before the second is queued.
+++	 */
+++	if (bwidget->panx != 0 && bwidget->redraw_required) {
+++		fb_redraw(widget, bwidget, bw);
+++	}
+++#endif
++ 	if (bwidget->panx < 0) {
++ 		/* pan left by less then viewport width */
++ 		srcbox.x0 = x;
++@@ -312,7 +684,7 @@ fb_pan(fbtk_widget_t *widget,
++ 		dstbox.y1 = dstbox.y0 + height;
++ 
++ 		/* move part that remains visible left */
++-		nsfb_plot_copy(nsfb, &srcbox, nsfb, &dstbox);
+++		fb_pan_copy(nsfb, &srcbox, &dstbox, &view);
++ 
++ 		/* redraw newly exposed area */
++ 		bwidget->scrollx += bwidget->panx;
++@@ -331,7 +703,7 @@ fb_pan(fbtk_widget_t *widget,
++ 		dstbox.y1 = dstbox.y0 + height;
++ 
++ 		/* move part that remains visible right */
++-		nsfb_plot_copy(nsfb, &srcbox, nsfb, &dstbox);
+++		fb_pan_copy(nsfb, &srcbox, &dstbox, &view);
++ 
++ 		/* redraw newly exposed area */
++ 		bwidget->scrollx += bwidget->panx;
++@@ -339,11 +711,519 @@ fb_pan(fbtk_widget_t *widget,
++ 				width, height);
++ 	}
++ 
+++	/*
+++	 * A redraw queued before this move is in the window's coordinates
+++	 * as they were: what it was to cover has moved with the picture,
+++	 * and only drawing the place it was left the old picture there
+++	 * (VitaSurf). A change to the page is where the move carried it,
+++	 * a fixed box both there and where it was, so both are drawn:
+++	 * youtube.com's playlist bar, fixed at the foot of the screen,
+++	 * changed just as a scroll began and was left as a copy over the
+++	 * video, where the move had carried it, with no redraw to take
+++	 * it away.
+++	 */
+++	if (stale_queued && (stale_dx != 0 || stale_dy != 0)) {
+++		fb_queue_redraw(widget, stale_box.x0 - stale_dx,
+++				stale_box.y0 - stale_dy,
+++				stale_box.x1 - stale_dx,
+++				stale_box.y1 - stale_dy);
+++	}
+++
+++	/* the pinned boxes: where each was, and where the move put its
+++	 * old picture, and everything between in case a sticky one has
+++	 * just started or stopped sticking; each is drawn now, on its
+++	 * own, since the queued strip is one rectangle and a union with
+++	 * a header at the other end of the screen would be all of it */
+++	dx = bwidget->panx;
+++	dy = bwidget->pany;
+++	/*
+++	 * The move is in scrollx and scrolly now. Left in panx and pany
+++	 * as well, gui_window_get_scroll() counted it twice for the
+++	 * redraws below, and a sticky header was drawn one step of the
+++	 * scroll away from the top: Yamtrack's slid down the screen while
+++	 * scrolling up and off it while scrolling down (VitaSurf).
+++	 */
+++	bwidget->panx = 0;
+++	bwidget->pany = 0;
+++#ifdef __vita__
+++	fb_pan_moves++;
+++	fb_pan_move_us += vita_now_us() - move_t0;
+++#endif
+++	if (pinned_n > 0) {
+++		nsfb_bbox_t queued = bwidget->redraw_box;
+++		bool queued_required = bwidget->redraw_required;
+++		struct rect areas[FB_PINNED_MAX];
+++		int n_areas = 0;
+++#ifdef __vita__
+++		unsigned long long pinned_t0 = vita_now_us();
+++#endif
+++
+++		for (i = 0; i < pinned_n; i++) {
+++			struct rect *r = &pinned[i];
+++			int x0 = r->x0 - x, y0 = r->y0 - y;
+++			int x1 = r->x1 - x, y1 = r->y1 - y;
+++
+++			/* one that reaches the screen by a pixel at most, as
+++			 * Yamtrack's sidebar does when moved off to the left,
+++			 * shows nothing there: drawing it again drew a strip
+++			 * of the page as tall as the screen (VitaSurf) */
+++			if ((x1 < width ? x1 : width) - (x0 > 0 ? x0 : 0) <= 1 ||
+++			    (y1 < height ? y1 : height) - (y0 > 0 ? y0 : 0) <=
+++					1) {
+++				continue;
+++			}
+++			if (hold > 0 && r->x0 == held_pin.x0 &&
+++					r->y0 == held_pin.y0 &&
+++					r->x1 == held_pin.x1 &&
+++					r->y1 == held_pin.y1) {
+++				/* held where it was: only the edge below it,
+++				 * its border and shadow over what moved, and
+++				 * where the move carried them: the edge's rows
+++				 * are the first of those that move, and a
+++				 * scroll up of 15 px or more left a copy of
+++				 * Yamtrack's header border on the page at
+++				 * every step (VitaSurf) */
+++				x0 = 0;
+++				x1 = width;
+++				y0 = hold;
+++				y1 = (y1 > y1 - dy ? y1 : y1 - dy) +
+++						FB_PINNED_MARGIN;
+++			} else {
+++				/* shadows and outlines reach past the box */
+++				x0 = (x0 < x0 - dx ? x0 : x0 - dx) -
+++						FB_PINNED_MARGIN;
+++				y0 = (y0 < y0 - dy ? y0 : y0 - dy) -
+++						FB_PINNED_MARGIN;
+++				x1 = (x1 > x1 - dx ? x1 : x1 - dx) +
+++						FB_PINNED_MARGIN;
+++				y1 = (y1 > y1 - dy ? y1 : y1 - dy) +
+++						FB_PINNED_MARGIN;
+++			}
+++			if (x0 < 0) x0 = 0;
+++			if (y0 < 0) y0 = 0;
+++			if (x1 > width) x1 = width;
+++			if (y1 > height) y1 = height;
+++			if (x1 <= x0 || y1 <= y0) {
+++				continue;
+++			}
+++			areas[n_areas].x0 = x0;
+++			areas[n_areas].y0 = y0;
+++			areas[n_areas].x1 = x1;
+++			areas[n_areas].y1 = y1;
+++			n_areas++;
+++		}
+++		/* areas that overlap are drawn once as their union, where
+++		 * that is no more than drawing them apart (VitaSurf): CNN's
+++		 * header is five pinned boxes, nested sticky and fixed ones,
+++		 * and each step of a scroll drew the same rows five times,
+++		 * some 75 ms a step on the Vita */
+++		n_areas = fb_merge_areas(areas, n_areas);
+++		for (i = 0; i < n_areas; i++) {
+++			bwidget->redraw_box.x0 = areas[i].x0;
+++			bwidget->redraw_box.y0 = areas[i].y0;
+++			bwidget->redraw_box.x1 = areas[i].x1;
+++			bwidget->redraw_box.y1 = areas[i].y1;
+++			fb_redraw(widget, bwidget, bw);
+++#ifdef __vita__
+++			fb_pan_pinned_redraws++;
+++#endif
+++		}
+++		/* fb_redraw cleared these: the strip is still to draw */
+++		bwidget->redraw_box = queued;
+++		bwidget->redraw_required = queued_required;
+++#ifdef __vita__
+++		fb_pinned_us += vita_now_us() - pinned_t0;
+++#endif
+++	}
+++
++ 	bwidget->pan_required = false;
++ 	bwidget->panx = 0;
++ 	bwidget->pany = 0;
++ }
++ 
+++#ifdef __vita__
+++/*
+++ * Video drawn by the GPU over the page (VitaSurf). The page's redraw asks
+++ * vitasurf_video_place() as it draws a video whose picture is a texture;
+++ * the picture is placed with the surface and the page paints it black.
+++ * Whatever the page then plots over the picture is noted; where there
+++ * is any, that area is painted again twice, over black and over white,
+++ * drawing nothing until the video is reached (vitasurf_video_reached),
+++ * and the two give what lies over the picture with its alpha, which the
+++ * surface draws on top of the picture. A redraw with nothing over the
+++ * picture costs nothing more.
+++ */
+++#define FBV_MAX 4
+++static struct {
+++	int id;
+++	nsfb_bbox_t pic, clip;
+++	int watch;
+++} fbv_placed[FBV_MAX];
+++static int fbv_n;
+++static bool fbv_drawing;	/* the page draws to the screen */
+++static nsfb_t *fbv_screen;
+++static nsfb_bbox_t fbv_piece;	/* the piece of the screen drawn */
+++static nsfb_bbox_t fbv_view;	/* where the page is on the screen */
+++static int fbv_pass;		/* the video an overlay pass is for */
+++static unsigned int fbv_passes, fbv_pass_kpx;
+++static uint64_t fbv_pass_us;
+++/* for the log: how much of what was painted over the videos was opaque,
+++ * and the element that painted most over one */
+++static uint64_t fbv_opaque_px, fbv_all_px;
+++static char fbv_cover[200];
+++static int fbv_cover_area;
+++
+++/* exported interface documented in desktop/bitmap.h */
+++bool vitasurf_video_place(int id, const struct rect *pic,
+++		const struct rect *clip)
+++{
+++	nsfb_t *cur;
+++	nsfb_bbox_t p, c, pp, pc;
+++	bool had;
+++
+++	if (fbv_pass != 0) {
+++		return true;
+++	}
+++	if (!fbv_drawing || fbv_n >= FBV_MAX || !vita_surface_video_on()) {
+++		return false;
+++	}
+++	/* the screen alone: a picture of the page (a history thumbnail,
+++	 * a box painted aside) has the page draw what it has */
+++	cur = framebuffer_set_surface(NULL);
+++	framebuffer_set_surface(cur);
+++	if (cur != fbv_screen) {
+++		return false;
+++	}
+++	p.x0 = pic->x0; p.y0 = pic->y0; p.x1 = pic->x1; p.y1 = pic->y1;
+++	c.x0 = clip->x0; c.y0 = clip->y0; c.x1 = clip->x1; c.y1 = clip->y1;
+++	/* a side the piece drawn cut rather than the page: as it was
+++	 * placed before, or the picture's own */
+++	had = vita_surface_video_placed(id, &pp, &pc) &&
+++		pp.x0 == p.x0 && pp.y0 == p.y0 && pp.x1 == p.x1 &&
+++		pp.y1 == p.y1;
+++	if (c.x0 <= fbv_piece.x0 && p.x0 < c.x0)
+++		c.x0 = had ? pc.x0 : p.x0;
+++	if (c.y0 <= fbv_piece.y0 && p.y0 < c.y0)
+++		c.y0 = had ? pc.y0 : p.y0;
+++	if (c.x1 >= fbv_piece.x1 && p.x1 > c.x1)
+++		c.x1 = had ? pc.x1 : p.x1;
+++	if (c.y1 >= fbv_piece.y1 && p.y1 > c.y1)
+++		c.y1 = had ? pc.y1 : p.y1;
+++	/* never over the toolbar or the bars beside the page: a side taken
+++	 * from the picture's own above reaches past them for one scrolled
+++	 * partly out of the view */
+++	if (c.x0 < fbv_view.x0) c.x0 = fbv_view.x0;
+++	if (c.y0 < fbv_view.y0) c.y0 = fbv_view.y0;
+++	if (c.x1 > fbv_view.x1) c.x1 = fbv_view.x1;
+++	if (c.y1 > fbv_view.y1) c.y1 = fbv_view.y1;
+++	if (c.x1 < c.x0) c.x1 = c.x0;
+++	if (c.y1 < c.y0) c.y1 = c.y0;
+++	fbv_placed[fbv_n].id = id;
+++	fbv_placed[fbv_n].pic = p;
+++	fbv_placed[fbv_n].clip = c;
+++	fbv_placed[fbv_n].watch = -1;
+++	fbv_n++;
+++	vita_surface_video_place(id, &p, &c);
+++	return true;
+++}
+++
+++/* exported interface documented in desktop/bitmap.h */
+++void vitasurf_video_reached(int id)
+++{
+++	int i;
+++
+++	if (fbv_pass != 0) {
+++		if (fbv_pass == id) {
+++			framebuffer_video_suppress(false);
+++		}
+++		return;
+++	}
+++	for (i = fbv_n - 1; i >= 0; i--) {
+++		if (fbv_placed[i].id == id) {
+++			nsfb_bbox_t a = fbv_placed[i].pic;
+++
+++			if (a.x0 < fbv_piece.x0) a.x0 = fbv_piece.x0;
+++			if (a.y0 < fbv_piece.y0) a.y0 = fbv_piece.y0;
+++			if (a.x1 > fbv_piece.x1) a.x1 = fbv_piece.x1;
+++			if (a.y1 > fbv_piece.y1) a.y1 = fbv_piece.y1;
+++			fbv_placed[i].watch = framebuffer_video_watch_add(&a);
+++			return;
+++		}
+++	}
+++}
+++
+++/* what the page paints over video id's picture in area, given to the
+++ * surface with its alpha: painted over black and over white, a pixel's
+++ * alpha is how little the two differ (as vitasurf_raster finds it) */
+++/* 255 * 65536 / a, rounded up: c * 255 / a is (c * r) >> 16 for every
+++ * colour c up to a, and at most one more above it, which is clamped */
+++static uint32_t fbv_recip[256];
+++
+++static void fbv_overlay_pass(struct browser_window *bw, int id, int ox,
+++		int oy, const nsfb_bbox_t *area, uint32_t *into,
+++		const nsfb_bbox_t *into_area)
+++{
+++	int w = area->x1 - area->x0, h = area->y1 - area->y0, k, x, y;
+++	struct redraw_context ctx = {
+++		.interactive = true,
+++		.background_images = true,
+++		.plot = &fb_plotters,
+++		.aside = true
+++	};
+++	struct rect clip = { 0, 0, w, h };
+++	nsfb_t *surf[2] = { NULL, NULL };
+++	uint8_t *src[2];
+++	int stride[2];
+++	uint32_t *out = NULL;
+++	uint64_t t0 = vita_now_us();
+++	bool ok = true;
+++
+++	if (w <= 0 || h <= 0) {
+++		return;
+++	}
+++	if (fbv_recip[1] == 0) {
+++		for (k = 1; k < 256; k++)
+++			fbv_recip[k] = (255u * 65536u + (uint32_t)k - 1) /
+++				(uint32_t)k;
+++	}
+++	for (k = 0; k < 2 && ok; k++) {
+++		plot_style_t bg = {
+++			.stroke_type = PLOT_OP_TYPE_NONE,
+++			.fill_type = PLOT_OP_TYPE_SOLID,
+++			.fill_colour = k == 0 ? 0x000000 : 0xffffff
+++		};
+++		nsfb_t *prev;
+++
+++		surf[k] = nsfb_new(NSFB_SURFACE_RAM);
+++		if (surf[k] == NULL ||
+++		    nsfb_set_geometry(surf[k], w, h, NSFB_FMT_XBGR8888) == -1 ||
+++		    nsfb_init(surf[k]) == -1) {
+++			ok = false;
+++			break;
+++		}
+++		prev = framebuffer_set_surface(surf[k]);
+++		fb_plotters.clip(&ctx, &clip);
+++		fb_plotters.rectangle(&ctx, &bg, &clip);
+++		framebuffer_video_suppress(true);
+++		fbv_pass = id;
+++		browser_window_redraw(bw, ox - area->x0, oy - area->y0,
+++				&clip, &ctx);
+++		fbv_pass = 0;
+++		framebuffer_video_suppress(false);
+++		framebuffer_set_surface(prev);
+++		nsfb_get_buffer(surf[k], &src[k], &stride[k]);
+++	}
+++	if (ok && into == NULL) {
+++		out = malloc((size_t)w * (size_t)h * 4);
+++	} else if (ok) {
+++		/* written where the area sits in the caller's buffer */
+++		out = into + (size_t)(area->y0 - into_area->y0) *
+++			(size_t)(into_area->x1 - into_area->x0) +
+++			(area->x0 - into_area->x0);
+++	}
+++	if (out != NULL) {
+++		int ostride = into == NULL ? w :
+++			into_area->x1 - into_area->x0;
+++
+++		for (y = 0; y < h; y++) {
+++			const uint32_t *pb = (const uint32_t *)(void *)
+++				(src[0] + (size_t)y * (size_t)stride[0]);
+++			const uint32_t *pw = (const uint32_t *)(void *)
+++				(src[1] + (size_t)y * (size_t)stride[1]);
+++			uint32_t *o = out + (size_t)y * (size_t)ostride;
+++
+++			for (x = 0; x < w; x++) {
+++				uint32_t b = pb[x], wh = pw[x], v = 0;
+++				int d = 0, i, a;
+++
+++				if ((b & 0xffffff) == (wh & 0xffffff)) {
+++					/* opaque, or the same over both */
+++					o[x] = b | 0xff000000u;
+++					fbv_opaque_px++;
+++					continue;
+++				}
+++				for (i = 0; i < 3; i++) {
+++					int vd = (int)((wh >> (8 * i)) & 0xff) -
+++						(int)((b >> (8 * i)) & 0xff);
+++
+++					if (vd > d) d = vd;
+++				}
+++				a = 255 - d;
+++				if (a > 0) {
+++					/* the colour, undone from its blend
+++					 * onto black, by a reciprocal: three
+++					 * divisions a pixel, which the
+++					 * Cortex-A9 does in software, over a
+++					 * scrim across youtube.com's whole
+++					 * picture */
+++					uint32_t r = fbv_recip[a];
+++
+++					for (i = 0; i < 3; i++) {
+++						uint32_t cb = (((b >> (8 * i)) &
+++							0xff) * r) >> 16;
+++
+++						if (cb > 255) cb = 255;
+++						v |= cb << (8 * i);
+++					}
+++				}
+++				o[x] = v | ((uint32_t)a << 24);
+++			}
+++		}
+++		if (into == NULL) {
+++			vita_surface_video_overlay(id, area, out, w);
+++			free(out);
+++		}
+++	}
+++	for (k = 0; k < 2; k++) {
+++		if (surf[k] != NULL) {
+++			nsfb_free(surf[k]);
+++		}
+++	}
+++	fbv_passes++;
+++	fbv_all_px += (uint64_t)w * (uint64_t)h;
+++	fbv_pass_kpx += (unsigned int)(w * h / 1000);
+++	fbv_pass_us += vita_now_us() - t0;
+++}
+++
+++/* after the page drew a piece: each video placed in it has what lies
+++ * over it painted, or its overlay there cleared */
+++static void fbv_overlays(struct browser_window *bw, int ox, int oy)
+++{
+++	unsigned int hits = framebuffer_video_watch_hits();
+++	int i, n = fbv_n;
+++
+++	for (i = 0; i < n; i++) {
+++		nsfb_bbox_t a = fbv_placed[i].pic;
+++		const nsfb_bbox_t *c = &fbv_placed[i].clip;
+++
+++		if (a.x0 < c->x0) a.x0 = c->x0;
+++		if (a.y0 < c->y0) a.y0 = c->y0;
+++		if (a.x1 > c->x1) a.x1 = c->x1;
+++		if (a.y1 > c->y1) a.y1 = c->y1;
+++		if (a.x0 < fbv_piece.x0) a.x0 = fbv_piece.x0;
+++		if (a.y0 < fbv_piece.y0) a.y0 = fbv_piece.y0;
+++		if (a.x1 > fbv_piece.x1) a.x1 = fbv_piece.x1;
+++		if (a.y1 > fbv_piece.y1) a.y1 = fbv_piece.y1;
+++		if (a.x1 <= a.x0 || a.y1 <= a.y0) {
+++			continue;
+++		}
+++		if (fbv_placed[i].watch >= 0 &&
+++		    (hits & (1u << fbv_placed[i].watch)) == 0) {
+++			vita_surface_video_overlay(fbv_placed[i].id, &a,
+++						   NULL, 0);
+++			continue;
+++		}
+++		if (fbv_placed[i].watch >= 0) {
+++			int area = 0;
+++			const void *bx = framebuffer_video_watch_box(
+++					fbv_placed[i].watch, &area);
+++
+++			if (bx != NULL && area > fbv_cover_area) {
+++				fbv_cover_area = area;
+++				vitasurf_redraw_describe(bx, fbv_cover,
+++							 sizeof(fbv_cover));
+++			}
+++		}
+++		/*
+++		 * Only what was plotted over the picture is painted again,
+++		 * up to four separate boxes of it, into one buffer of the
+++		 * area that is then given to the surface whole, cleared
+++		 * between them (VitaSurf): the whole picture had been
+++		 * painted twice for a strip across its foot, youtube.com's
+++		 * playlist bar, and an icon or a line of text had counted
+++		 * as reaching across it, some 130 to 290 ms a second of
+++		 * redraws over a 704x396 video in build 1015's log.
+++		 */
+++		{
+++			nsfb_bbox_t u[4];
+++			int nu = fbv_placed[i].watch >= 0 ?
+++				framebuffer_video_watch_rects(
+++					fbv_placed[i].watch, u, 4) : 0;
+++			int k, kept = 0;
+++			long cover = 0, whole = (long)(a.x1 - a.x0) *
+++				(a.y1 - a.y0);
+++			uint32_t *buf;
+++
+++			for (k = 0; k < nu; k++) {
+++				if (u[k].x0 < a.x0) u[k].x0 = a.x0;
+++				if (u[k].y0 < a.y0) u[k].y0 = a.y0;
+++				if (u[k].x1 > a.x1) u[k].x1 = a.x1;
+++				if (u[k].y1 > a.y1) u[k].y1 = a.y1;
+++				if (u[k].x1 > u[k].x0 && u[k].y1 > u[k].y0) {
+++					u[kept++] = u[k];
+++					cover += (long)(u[k].x1 - u[k].x0) *
+++						(u[k].y1 - u[k].y0);
+++				}
+++			}
+++			if (nu > 0 && kept == 0) {
+++				vita_surface_video_overlay(fbv_placed[i].id,
+++							   &a, NULL, 0);
+++				continue;
+++			}
+++			if (kept > 0 && cover * 10 < whole * 9 &&
+++			    (buf = calloc((size_t)(a.x1 - a.x0) *
+++					  (size_t)(a.y1 - a.y0), 4)) != NULL) {
+++				for (k = 0; k < kept; k++)
+++					fbv_overlay_pass(bw, fbv_placed[i].id,
+++							 ox, oy, &u[k], buf,
+++							 &a);
+++				vita_surface_video_overlay(fbv_placed[i].id,
+++							   &a, buf,
+++							   a.x1 - a.x0);
+++				free(buf);
+++				continue;
+++			}
+++		}
+++		fbv_overlay_pass(bw, fbv_placed[i].id, ox, oy, &a, NULL,
+++				 NULL);
+++	}
+++	fbv_n = 0;
+++	framebuffer_video_watch_reset();
+++}
+++
+++/* the overlay passes since the last call, for the log */
+++static void fb_video_take_stats(unsigned int *passes, unsigned int *kpx,
+++		unsigned int *ms)
+++{
+++	*passes = fbv_passes;
+++	*kpx = fbv_pass_kpx;
+++	*ms = (unsigned int)(fbv_pass_us / 1000);
+++	fbv_passes = 0;
+++	fbv_pass_kpx = 0;
+++	fbv_pass_us = 0;
+++}
+++
+++/* where the videos were and what lay over them, for the log, at most
+++ * every five seconds (VitaSurf): build 1008's video showed black on the
+++ * Vita while the GPU drew it, and nothing said whether the picture was
+++ * black, the page covered it or it was drawn elsewhere */
+++static void fb_video_note(void)
+++{
+++	static uint64_t last;
+++	uint64_t now = vita_now_us();
+++	char where[400];
+++	int i;
+++
+++	if (now - last < 5000000) {
+++		return;
+++	}
+++	last = now;
+++	for (i = 0; vita_surface_video_probe(i, where, sizeof(where)); i++) {
+++		vita_log("draw: %s", where);
+++	}
+++	if (fbv_all_px > 0) {
+++		vita_log("draw: of what was painted over videos since, %u%% "
+++			 "was opaque; the most, %d pixels, by %s",
+++			 (unsigned int)(fbv_opaque_px * 100 / fbv_all_px),
+++			 fbv_cover_area, fbv_cover[0] != '\0' ? fbv_cover :
+++			 "nothing known");
+++	}
+++	fbv_opaque_px = fbv_all_px = 0;
+++	fbv_cover_area = 0;
+++	fbv_cover[0] = '\0';
+++}
+++#endif
+++
++ static void
++ fb_redraw(fbtk_widget_t *widget,
++ 	  struct browser_widget_s *bwidget,
++@@ -359,16 +1239,37 @@ fb_redraw(fbtk_widget_t *widget,
++ 		.plot = &fb_plotters
++ 	};
++ 	nsfb_t *nsfb = fbtk_get_nsfb(widget);
+++#ifdef __vita__
+++	unsigned long long redraw_t0 = vita_now_us(), update_t0, page_us;
+++	uint64_t plot_t0 = fb_plot_us_now();
+++	uint64_t html_t0 = vitasurf_us_redraw_html;
+++	unsigned int boxes_t0 = vitasurf_redraw_boxes;
+++	nsfb_bbox_t asked = bwidget->redraw_box;
+++#endif
++ 
++ 	x = fbtk_get_absx(widget);
++ 	y = fbtk_get_absy(widget);
++ 
+++#ifdef __vita__
+++	fb_redraws++;
+++	if (bwidget->redraw_box.x1 > bwidget->redraw_box.x0 &&
+++	    bwidget->redraw_box.y1 > bwidget->redraw_box.y0) {
+++		fb_redraw_kpx += (unsigned int)
+++			((bwidget->redraw_box.x1 - bwidget->redraw_box.x0) *
+++			 (bwidget->redraw_box.y1 - bwidget->redraw_box.y0) /
+++			 1000);
+++	}
+++#endif
++ 	/* adjust clipping co-ordinates according to window location */
++ 	bwidget->redraw_box.y0 += y;
++ 	bwidget->redraw_box.y1 += y;
++ 	bwidget->redraw_box.x0 += x;
++ 	bwidget->redraw_box.x1 += x;
++ 
+++#ifdef __vita__
+++	/* the page draws into the view as the surface holds it */
+++	vita_surface_page_begin();
+++#endif
++ 	nsfb_claim(nsfb, &bwidget->redraw_box);
++ 
++ 	/* redraw bounding box is relative to window */
++@@ -377,10 +1278,60 @@ fb_redraw(fbtk_widget_t *widget,
++ 	clip.x1 = bwidget->redraw_box.x1;
++ 	clip.y1 = bwidget->redraw_box.y1;
++ 
++-	browser_window_redraw(bw,
++-			x - bwidget->scrollx,
++-			y - bwidget->scrolly,
++-			&clip, &ctx);
+++#ifdef __vita__
+++	/*
+++	 * In the pieces the surface holds whole (VitaSurf): a scrolled
+++	 * view is held from an offset, which wraps, and each piece is
+++	 * drawn with the shadow buffer pointed where that piece lies.
+++	 */
+++	{
+++		nsfb_bbox_t piece[8];
+++		int pieces, pi;
+++
+++		/* videos over the area are placed again as it is drawn */
+++		fbv_screen = nsfb;
+++		fbv_drawing = true;
+++		fbtk_get_bbox(widget, &fbv_view);
+++		vita_surface_video_redraw_begin(&bwidget->redraw_box);
+++		pieces = vita_surface_pieces(&bwidget->redraw_box, piece, 8);
+++		for (pi = 0; pi < pieces; pi++) {
+++		fbv_piece = piece[pi];
+++		fbv_n = 0;
+++		framebuffer_video_watch_reset();
+++		clip.x0 = piece[pi].x0;
+++		clip.y0 = piece[pi].y0;
+++		clip.x1 = piece[pi].x1;
+++		clip.y1 = piece[pi].y1;
+++		vita_surface_aim(&piece[pi]);
+++		framebuffer_limit_clip(&piece[pi]);
+++#endif
+++	{
+++		/*
+++		 * Drawing, as opposed to laying out (VitaSurf). This is
+++		 * where glyphs are rasterised and pixels are written, and
+++		 * it was never counted: a page whose layout had dropped to
+++		 * five milliseconds still took the best part of three
+++		 * seconds, with nothing in the profile to say where.
+++		 */
+++		uint64_t vs_t0 = 0, vs_t1 = 0;
+++
+++		VITASURF_PHASE("drawing");
+++
+++		nsu_getmonotonic_ms(&vs_t0);
+++		browser_window_redraw(bw,
+++				x - bwidget->scrollx,
+++				y - bwidget->scrolly,
+++				&clip, &ctx);
+++#ifdef __vita__
+++		/* what the page painted over its videos (VitaSurf) */
+++		fbv_overlays(bw, x - bwidget->scrollx, y - bwidget->scrolly);
+++#endif
+++		nsu_getmonotonic_ms(&vs_t1);
+++		VITASURF_PHASE_END();
+++		vitasurf_ms_draw += (unsigned int)(vs_t1 - vs_t0);
+++	}
+++	fb_images_waited(bwidget, x - bwidget->scrollx,
+++			 y - bwidget->scrolly);
++ 
++ 	if (fbtk_get_caret(widget, &caret_x, &caret_y, &caret_h)) {
++ 		/* This widget has caret, so render it */
++@@ -395,17 +1346,109 @@ fb_redraw(fbtk_widget_t *widget,
++ 		pen.stroke_type = NFSB_PLOT_OPTYPE_SOLID;
++ 		pen.stroke_width = 1;
++ 		pen.stroke_colour = 0xFF0000FF;
+++		{
+++			/* the field's caret-color (VitaSurf); NetSurf's
+++			 * colour keeps 255 less the alpha where libnsfb
+++			 * keeps the alpha */
+++			colour cc;
+++
+++			if (browser_window_caret_colour(bwidget->bw, &cc) &&
+++					((~cc) & 0xff000000) != 0)
+++				pen.stroke_colour = (cc & 0x00ffffff) |
+++						((~cc) & 0xff000000);
+++		}
++ 
+++#ifdef __vita__
+++		/* within the piece aimed at */
+++		nsfb_plot_set_clip(nsfb, &piece[pi]);
+++#endif
++ 		nsfb_plot_line(nsfb, &line, &pen);
++ 	}
+++#ifdef __vita__
+++		}
+++		framebuffer_limit_clip(NULL);
+++		vita_surface_aim(NULL);
+++		fbv_drawing = false;
+++		vita_surface_video_redraw_end();
+++	}
+++#endif
++ 
+++#ifdef __vita__
+++	update_t0 = vita_now_us();
+++#endif
++ 	nsfb_update(fbtk_get_nsfb(widget), &bwidget->redraw_box);
+++#ifdef __vita__
+++	vita_surface_page_end();
+++	fb_update_us += vita_now_us() - update_t0;
+++	page_us = vita_now_us() - redraw_t0;
+++	fb_redraw_us += page_us;
+++	/*
+++	 * One slow redraw, said on its own (VitaSurf): what it covered and
+++	 * where its time went -- the page's redraw (and of that the plot
+++	 * calls), and putting the result on the screen. A few a second at
+++	 * most, so a scroll that stutters says why.
+++	 */
+++	if (page_us >= FB_SLOW_REDRAW_US &&
+++	    vita_now_us() - fb_slow_logged_us >= 250000ull) {
+++		fb_slow_logged_us = vita_now_us();
+++		vita_log("draw: one redraw of %dx%d at %d,%d took %u ms: the "
+++			 "page %u ms (plot calls %u ms, %u boxes), putting it "
+++			 "on the screen %u ms",
+++			 asked.x1 - asked.x0, asked.y1 - asked.y0,
+++			 asked.x0, asked.y0, (unsigned)(page_us / 1000),
+++			 (unsigned)((vitasurf_us_redraw_html - html_t0) /
+++				    1000),
+++			 (unsigned)((fb_plot_us_now() - plot_t0) / 1000),
+++			 vitasurf_redraw_boxes - boxes_t0,
+++			 (unsigned)((vita_now_us() - update_t0) / 1000));
+++	}
+++#endif
++ 
++ 	bwidget->redraw_box.y0 = bwidget->redraw_box.x0 = INT_MAX;
++ 	bwidget->redraw_box.y1 = bwidget->redraw_box.x1 = INT_MIN;
++ 	bwidget->redraw_required = false;
++ }
++ 
+++#ifdef __vita__
+++/**
+++ * The page's scroll thumb (VitaSurf): thin, over the page's right edge,
+++ * drawn by the surface at present time, as a phone browser's. The
+++ * vertical scrollbar widget took 22 pixels of the page's width.
+++ */
+++static void fb_page_thumb(fbtk_widget_t *widget,
+++		struct browser_widget_s *bwidget, struct browser_window *bw)
+++{
+++	int cw = 0, ch = 0, h, w, thumb, pos, x, y;
+++	nsfb_bbox_t r;
+++
+++	if (browser_window_get_extents(bw, true, &cw, &ch) != NSERROR_OK) {
+++		vita_surface_set_page_thumb(NULL);
+++		return;
+++	}
+++	h = fbtk_get_height(widget);
+++	w = fbtk_get_width(widget);
+++	if (ch <= h || h <= 0) {
+++		vita_surface_set_page_thumb(NULL);
+++		return;
+++	}
+++	thumb = (int)((long long)h * h / ch);
+++	if (thumb < 24)
+++		thumb = 24;
+++	pos = (int)((long long)(h - thumb) * bwidget->scrolly / (ch - h));
+++	if (pos < 0)
+++		pos = 0;
+++	if (pos > h - thumb)
+++		pos = h - thumb;
+++	x = fbtk_get_absx(widget);
+++	y = fbtk_get_absy(widget);
+++	r.x0 = x + w - 6;
+++	r.x1 = x + w - 2;
+++	r.y0 = y + pos + 2;
+++	r.y1 = y + pos + thumb - 2;
+++	vita_surface_set_page_thumb(&r);
+++}
+++
+++#endif
++ static int
++ fb_browser_window_redraw(fbtk_widget_t *widget, fbtk_callback_info *cbi)
++ {
++@@ -422,16 +1465,29 @@ fb_browser_window_redraw(fbtk_widget_t *widget, fbtk_callback_info *cbi)
++ 	if (bwidget->pan_required) {
++ 		fb_pan(widget, bwidget, gw->bw);
++ 	}
+++#ifdef __vita__
+++	fb_page_thumb(widget, bwidget, gw->bw);
+++#endif
++ 
++ 	if (bwidget->redraw_required) {
++ 		fb_redraw(widget, bwidget, gw->bw);
++-	} else {
+++	} else if (!bwidget->images_flush) {
++ 		bwidget->redraw_box.x0 = 0;
++ 		bwidget->redraw_box.y0 = 0;
++ 		bwidget->redraw_box.x1 = fbtk_get_width(widget);
++ 		bwidget->redraw_box.y1 = fbtk_get_height(widget);
++ 		fb_redraw(widget, bwidget, gw->bw);
++ 	}
+++	if (bwidget->images_flush) {
+++#ifdef __vita__
+++		unsigned long long waiting_t0 = vita_now_us();
+++#endif
+++		bwidget->images_flush = false;
+++		fb_images_draw_waiting(widget, bwidget, gw->bw);
+++#ifdef __vita__
+++		fb_waiting_us += vita_now_us() - waiting_t0;
+++#endif
+++	}
++ 	return 0;
++ }
++ 
++@@ -562,23 +1618,23 @@ static nserror set_defaults(struct nsoption_s *defaults)
++ 		enum nsoption_e nsc;
++ 		colour c;
++ 	} sys_colour_defaults[]= {
++-		{ NSOPTION_sys_colour_AccentColor, 0x00666666},
+++		{ NSOPTION_sys_colour_AccentColor, 0x00ff7500},
++ 		{ NSOPTION_sys_colour_AccentColorText, 0x00ffffff},
++-		{ NSOPTION_sys_colour_ActiveText, 0x000000ee},
++-		{ NSOPTION_sys_colour_ButtonBorder, 0x00aaaaaa},
++-		{ NSOPTION_sys_colour_ButtonFace, 0x00dddddd},
+++		{ NSOPTION_sys_colour_ActiveText, 0x000000ff},
+++		{ NSOPTION_sys_colour_ButtonBorder, 0x00000000},
+++		{ NSOPTION_sys_colour_ButtonFace, 0x00efefef},
++ 		{ NSOPTION_sys_colour_ButtonText, 0x00000000},
++-		{ NSOPTION_sys_colour_Canvas, 0x00aaaaaa},
+++		{ NSOPTION_sys_colour_Canvas, 0x00ffffff},
++ 		{ NSOPTION_sys_colour_CanvasText, 0x00000000},
++-		{ NSOPTION_sys_colour_Field, 0x00f1f1f1},
+++		{ NSOPTION_sys_colour_Field, 0x00ffffff},
++ 		{ NSOPTION_sys_colour_FieldText, 0x00000000},
++-		{ NSOPTION_sys_colour_GrayText, 0x00777777},
++-		{ NSOPTION_sys_colour_Highlight, 0x00ee0000},
++-		{ NSOPTION_sys_colour_HighlightText, 0x00000000},
+++		{ NSOPTION_sys_colour_GrayText, 0x00808080},
+++		{ NSOPTION_sys_colour_Highlight, 0x00c64100},
+++		{ NSOPTION_sys_colour_HighlightText, 0x00ffffff},
++ 		{ NSOPTION_sys_colour_LinkText, 0x00ee0000},
++ 		{ NSOPTION_sys_colour_Mark, 0x0000ffff},
++ 		{ NSOPTION_sys_colour_MarkText, 0x00000000},
++-		{ NSOPTION_sys_colour_SelectedItem, 0x00e48435},
+++		{ NSOPTION_sys_colour_SelectedItem, 0x00d26719},
++ 		{ NSOPTION_sys_colour_SelectedItemText, 0x00ffffff},
++ 		{ NSOPTION_sys_colour_VisitedText, 0x008b1a55},
++ 		{ NSOPTION_LISTEND, 0},
++@@ -594,7 +1650,8 @@ static nserror set_defaults(struct nsoption_s *defaults)
++ 		return NSERROR_BAD_PARAMETER;
++ 	}
++ 
++-	/* set system colours for framebuffer ui */
+++	/* set system colours: a page's, as Chrome has them (VitaSurf);
+++	 * Canvas had been a mid grey, which every dialog showed */
++ 	for (idx=0; sys_colour_defaults[idx].nsc != NSOPTION_LISTEND; idx++) {
++ 		defaults[sys_colour_defaults[idx].nsc].value.c = sys_colour_defaults[idx].c;
++ 	}
++@@ -607,18 +1664,121 @@ static nserror set_defaults(struct nsoption_s *defaults)
++  */
++ static bool nslog_stream_configure(FILE *fptr)
++ {
+++#ifdef __vita__
+++	/*
+++	 * Left as the platform set it up (VitaSurf). This is the same
+++	 * stream vita_log() writes, and it is buffered on purpose: a
+++	 * write to the memory card costs about nine milliseconds, so an
+++	 * unbuffered log cannot coexist with a frame rate. The buffer is
+++	 * pushed out on a timer and by vita_log_flush() on the way to a
+++	 * crash, which is what the unbuffered stream was protecting.
+++	 */
+++	(void) fptr;
+++#else
++         /* set log stream to be non-buffering */
++ 	setbuf(fptr, NULL);
+++#endif
++ 
++ 	return true;
++ }
++ 
+++#ifdef __vita__
+++/**
+++ * Have the images that waited drawn again, when the view is still and
+++ * nothing else is waiting to be drawn (VitaSurf).
+++ */
+++static void fb_images_ask_redraw(void)
+++{
+++	struct gui_window *gw;
+++
+++	for (gw = window_list; gw != NULL; gw = gw->next) {
+++		struct browser_widget_s *bwidget;
+++
+++		if (gw->browser == NULL) {
+++			continue;
+++		}
+++		bwidget = fbtk_get_userpw(gw->browser);
+++		if (bwidget != NULL) {
+++			int i;
+++
+++			/* not while all still wait on the decode thread:
+++			 * a redraw asked for would spin the loop */
+++			for (i = 0; i < bwidget->images_waiting_n; i++) {
+++				if (image_cache_ready(bwidget->images_key[i])) {
+++					bwidget->images_flush = true;
+++					fbtk_request_redraw(gw->browser);
+++					break;
+++				}
+++			}
+++		}
+++	}
+++}
+++#endif
+++
++ static void framebuffer_run(void)
++ {
++ 	nsfb_event_t event;
++ 	int timeout; /* timeout in miliseconds */
+++#ifdef __vita__
+++	/*
+++	 * Where a frame goes (VitaSurf). The loop runs the scheduler,
+++	 * waits for input, and redraws. Sitting on a page doing nothing
+++	 * all three should be close to nothing and the wait should be
+++	 * the whole frame, so when it is not, this says which of them
+++	 * is spending the time. Reported once a second, which is few
+++	 * enough lines not to be what it is measuring.
+++	 */
+++	unsigned long long report_us = vita_now_us();
+++	unsigned long long sched_us = 0;
+++	unsigned long long wait_us = 0;
+++	unsigned long long draw_us = 0;
+++	unsigned long long img_us = 0;
+++	unsigned int rounds = 0;
+++	/* the phase counters at the last report, for what the scheduler
+++	 * spent its share of the second on (VitaSurf) */
+++	unsigned int p_script = vitasurf_ms_script;
+++	unsigned int p_jobs = vitasurf_ms_js_jobs;
+++	unsigned int p_css = vitasurf_ms_css;
+++	unsigned int p_boxes = vitasurf_ms_boxes;
+++	unsigned int p_layout = vitasurf_ms_layout;
+++	unsigned int p_image = vitasurf_ms_image;
+++#endif
++ 
++ 	while (fb_complete != true) {
+++#ifdef __vita__
+++		unsigned long long a = vita_now_us();
+++		unsigned long long b;
+++		bool hold = a - fb_last_move_us < FB_IMAGE_HOLD_US;
+++
+++		/* a frame's decoding starts here, the scheduler's included */
+++		image_cache_frame(hold, FB_IMAGE_BUDGET_US);
+++		if (!hold && !fbtk_get_redraw_pending(fbtk)) {
+++			fb_images_ask_redraw();
+++		}
+++		img_us += vita_now_us() - a;
+++#endif
+++		/* MuseMod v13: queued input (scroll, menu, stop, windows)
+++		 * before more page-load work, so loading does not freeze
+++		 * other things. Drain what is already waiting, redraw it,
+++		 * then run one short scheduler slice. */
+++		{
+++			int drained;
+++			for (drained = 0; drained < 16; drained++) {
+++				if (fbtk_event(fbtk, &event, 0)) {
+++					if ((event.type == NSFB_EVENT_CONTROL) &&
+++					    (event.value.controlcode ==
+++					     NSFB_CONTROL_QUIT))
+++						fb_complete = true;
+++				}
+++				/* fbtk_event returns false also after dispatching
+++				 * ordinary events; one non-blocking pass per round
+++				 * is enough because rounds are now short. */
+++				break;
+++			}
+++			if (fbtk_get_redraw_pending(fbtk))
+++				fbtk_redraw(fbtk);
+++		}
+++
++ 		/* run the scheduler and discover how long to wait for
++ 		 * the next event.
++ 		 */
++@@ -627,8 +1787,25 @@ static void framebuffer_run(void)
++ 		/* if redraws are pending do not wait for event,
++ 		 * return immediately
++ 		 */
+++#ifdef __vita__
+++		/* newlib's free lists looked at about once a second, so a
+++		 * block written after it was freed is found near when it
+++		 * happened (VitaSurf; vita_heap_check) */
+++		vita_heap_check_tick();
+++		b = vita_now_us();
+++		sched_us += b - a;
+++		if (fbtk_get_redraw_pending(fbtk)) {
+++			timeout = 0;
+++		} else if (image_cache_decoder_busy() &&
+++			   (timeout < 0 || timeout > FB_DECODER_POLL_MS)) {
+++			/* come back for what the decode thread finishes */
+++			timeout = FB_DECODER_POLL_MS;
+++		}
+++		a = b;
+++#else
++ 		if (fbtk_get_redraw_pending(fbtk))
++ 			timeout = 0;
+++#endif
++ 
++ 		if (fbtk_event(fbtk, &event, timeout)) {
++ 			if ((event.type == NSFB_EVENT_CONTROL) &&
++@@ -636,7 +1813,239 @@ static void framebuffer_run(void)
++ 				fb_complete = true;
++ 		}
++ 
+++#ifdef __vita__
+++		b = vita_now_us();
+++		wait_us += b - a;
+++		a = b;
+++#endif
+++
+++#ifdef __vita__
+++		if (window_list != NULL) {
+++			static nsfb_bbox_t covered;
+++			nsfb_bbox_t cover;
+++			bool is = fbtk_get_cover(window_list->browser, &cover);
+++
+++			/* what lay on the page has gone or changed: draw the
+++			 * page whole. A page animating had only the image's
+++			 * own rectangle queued, and the rest of a closed menu
+++			 * stayed on the screen (VitaSurf) */
+++			if (memcmp(&covered, &cover, sizeof(cover)) != 0) {
+++				if (covered.x1 > covered.x0) {
+++					fb_queue_redraw(window_list->browser,
+++						0, 0,
+++						fbtk_get_width(
+++							window_list->browser),
+++						fbtk_get_height(
+++							window_list->browser));
+++				}
+++				covered = cover;
+++			}
+++			/* videos are drawn by the GPU over the screen: not
+++			 * over what lies on the page */
+++			vita_surface_video_cover(is ? &cover : NULL);
+++		}
+++#endif
+++
++ 		fbtk_redraw(fbtk);
+++
+++#ifdef __vita__
+++		draw_us += vita_now_us() - a;
+++		rounds++;
+++		if (vita_now_us() - report_us >= 1000000ull) {
+++			unsigned long long span = vita_now_us() - report_us;
+++
+++			unsigned int boxes, kpixels, gpu_ms;
+++
+++			vita_surface_take_blits(&boxes, &kpixels, &gpu_ms);
+++			vita_log("frame: %u screens put up, %u rounds in "
+++				 "%u ms; scheduler %u ms, waiting %u ms, "
+++				 "drawing %u ms; %u boxes copied, %u kpixels, "
+++				 "%u ms given back to the GPU",
+++				 vita_surface_take_presents(), rounds,
+++				 (unsigned) (span / 1000),
+++				 (unsigned) (sched_us / 1000),
+++				 (unsigned) (wait_us / 1000),
+++				 (unsigned) (draw_us / 1000),
+++				 boxes, kpixels, gpu_ms);
+++			/* and what the drawing was made of, when it
+++			 * took a good part of the second (VitaSurf) */
+++			{
+++				char stats[768];
+++				unsigned int copy_ms, present_ms;
+++				unsigned int gpu_moves, gpu_kpx, gpu_resets;
+++
+++				fb_plot_take_stats(stats, sizeof(stats));
+++				/* videos drawn by the GPU, and what the
+++				 * page painted over them (VitaSurf) */
+++				{
+++					unsigned int vd, vo, vp, op, okpx, oms;
+++
+++					vita_surface_take_video_counts(&vd,
+++								       &vo,
+++								       &vp);
+++					fb_video_take_stats(&op, &okpx, &oms);
+++					if (vd > 0 || op > 0)
+++						fb_video_note();
+++					if (vd > 0 || op > 0)
+++						vita_log("draw: the GPU drew %u "
+++							 "video pictures, %u "
+++							 "of them on screens "
+++							 "the video thread put "
+++							 "up for a new one; %u "
+++							 "areas over them were "
+++							 "painted again for "
+++							 "what lies over them, "
+++							 "%u kpixels in %u ms, "
+++							 "and %u overlay areas "
+++							 "written", vd, vp, op,
+++							 okpx, oms, vo);
+++				}
+++				vita_surface_take_copy_times(&copy_ms,
+++							     &present_ms);
+++				vita_surface_take_moves(&gpu_moves, &gpu_kpx,
+++							&gpu_resets);
+++				if (draw_us >= 300000 && stats[0] != '\0') {
+++					vita_log("draw: %s; the screen "
+++						 "texture took %u ms of "
+++						 "copying and %u ms of "
+++						 "putting up; scrolling moved "
+++						 "the picture %u times in %u "
+++						 "ms (the GPU moved %u of "
+++						 "them, %u kpixels it did not "
+++						 "copy, and put the texture "
+++						 "back in order %u times) and "
+++						 "redrew %u pinned "
+++						 "areas, and redrew the whole "
+++						 "screen %u times for too "
+++						 "many pinned boxes", stats,
+++						 copy_ms, present_ms,
+++						 fb_pan_moves,
+++						 (unsigned)(fb_pan_move_us /
+++							    1000),
+++						 gpu_moves, gpu_kpx,
+++						 gpu_resets,
+++						 fb_pan_pinned_redraws,
+++						 fb_pan_whole);
+++				}
+++				{
+++					struct image_cache_decode_stats ds;
+++
+++					image_cache_take_decode_stats(&ds);
+++					if (ds.decodes > 0 || ds.held > 0 ||
+++					    ds.budgeted > 0 || ds.queued > 0 ||
+++					    ds.threaded > 0) {
+++						vita_log("images: %u decoded, %u "
+++							 "kpixels in %u ms, the "
+++							 "longest %u ms for %u "
+++							 "kpixels; %u draws waited "
+++							 "for the view to stop "
+++							 "and %u for a later "
+++							 "frame; the decode "
+++							 "thread was given %u "
+++							 "(%u dropped) and "
+++							 "finished %u in %u ms, "
+++							 "the longest %u ms for "
+++							 "%u kpixels, %u of them "
+++							 "again for a bigger "
+++							 "draw",
+++							 ds.decodes,
+++							 ds.kpixels, ds.ms,
+++							 ds.max_ms,
+++							 ds.max_kpixels, ds.held,
+++							 ds.budgeted, ds.queued,
+++							 ds.dropped, ds.threaded,
+++							 ds.threaded_ms,
+++							 ds.threaded_max_ms,
+++							 ds.threaded_max_kpixels,
+++							 ds.upgraded);
+++					}
+++				}
+++				if (draw_us >= 300000) {
+++					/* the pinned and image redraws are
+++					 * fb_redraws, counted there */
+++					unsigned long long known =
+++						fb_pan_move_us + fb_redraw_us;
+++
+++					vita_log("draw time: %u ms drawing, "
+++						 "%u redraws over %u kpixels "
+++						 "in %u ms (%u ms of it putting "
+++						 "them on the screen, %u ms for "
+++						 "pinned boxes and %u ms for "
+++						 "images drawn after "
+++						 "decoding), moving the "
+++						 "picture %u ms, the rest "
+++						 "(toolbar, scrollbars, the "
+++						 "loop) %u ms",
+++						 (unsigned)(draw_us / 1000),
+++						 fb_redraws, fb_redraw_kpx,
+++						 (unsigned)(fb_redraw_us /
+++							    1000),
+++						 (unsigned)(fb_update_us /
+++							    1000),
+++						 (unsigned)(fb_pinned_us /
+++							    1000),
+++						 (unsigned)(fb_waiting_us /
+++							    1000),
+++						 (unsigned)(fb_pan_move_us /
+++							    1000),
+++						 draw_us > known ?
+++						 (unsigned)((draw_us - known) /
+++							    1000) : 0u);
+++				}
+++				fb_redraws = 0;
+++				fb_redraw_kpx = 0;
+++				fb_redraw_us = 0;
+++				fb_update_us = 0;
+++				fb_pinned_us = 0;
+++				fb_waiting_us = 0;
+++				fb_pan_whole = 0;
+++				fb_pan_moves = 0;
+++				fb_pan_move_us = 0;
+++				fb_pan_pinned_redraws = 0;
+++			}
+++			/* what the scheduler's share was, when it was a good
+++			 * part of the second: scrolling Yamtrack spent 300 to
+++			 * 500 ms of each second in it with nothing to say on
+++			 * what (VitaSurf) */
+++			if (sched_us >= 200000) {
+++				char top[200];
+++
+++				schedule_take_top(top, sizeof(top));
+++				vita_log("scheduler: %u ms, %u of it image work "
+++					 "before it; script %u, promise jobs %u, "
+++					 "style sheets %u, boxes and styles %u, "
+++					 "layout %u, images %u; the longest "
+++					 "callbacks %s",
+++					 (unsigned) (sched_us / 1000),
+++					 (unsigned) (img_us / 1000),
+++					 vitasurf_since(vitasurf_ms_script, p_script),
+++					 vitasurf_since(vitasurf_ms_js_jobs, p_jobs),
+++					 vitasurf_since(vitasurf_ms_css, p_css),
+++					 vitasurf_since(vitasurf_ms_boxes, p_boxes),
+++					 vitasurf_since(vitasurf_ms_layout, p_layout),
+++					 vitasurf_since(vitasurf_ms_image, p_image),
+++					 top[0] != '\0' ? top : "none");
+++			} else {
+++				char top[8];
+++
+++				schedule_take_top(top, sizeof(top));
+++			}
+++			p_script = vitasurf_ms_script;
+++			p_jobs = vitasurf_ms_js_jobs;
+++			p_css = vitasurf_ms_css;
+++			p_boxes = vitasurf_ms_boxes;
+++			p_layout = vitasurf_ms_layout;
+++			p_image = vitasurf_ms_image;
+++			img_us = 0;
+++			/* a page that builds itself after it has loaded
+++			 * is reported again once it goes quiet */
+++			vita_input_settled((unsigned)(sched_us / 1000),
+++					   (unsigned)(span / 1000));
+++			report_us = vita_now_us();
+++			sched_us = wait_us = draw_us = 0;
+++			rounds = 0;
+++		}
+++#endif
++ 	}
++ }
++ 
++@@ -645,6 +2054,9 @@ static void gui_quit(void)
++ 	NSLOG(netsurf, INFO, "gui_quit");
++ 
++ 	urldb_save_cookies(nsoption_charp(cookie_jar));
+++#ifdef __vita__
+++	urldb_save(VITASURF_URLS_PATH);
+++#endif
++ 
++ 	framebuffer_finalise();
++ }
++@@ -855,6 +2267,13 @@ fb_browser_window_input(fbtk_widget_t *widget, fbtk_callback_info *cbi)
++ 	static fbtk_modifier_type modifier = FBTK_MOD_CLEAR;
++ 	int ucs4 = -1;
++ 
+++#ifdef __vita__
+++	/* VitaSurf: D-pad focus and Cross are handled by the input layer */
+++	if (vita_input_key(gw, cbi->event)) {
+++		return 1;
+++	}
+++#endif
+++
++ 	NSLOG(netsurf, INFO, "got value %d", cbi->event->value.keycode);
++ 
++ 	switch (cbi->event->type) {
++@@ -1181,6 +2600,18 @@ fb_url_enter(void *pw, char *text)
++ 	return 0;
++ }
++ 
+++#ifdef __vita__
+++/* VitaSurf: the address bar tapped */
+++static int
+++fb_url_click(fbtk_widget_t *widget, fbtk_callback_info *cbi)
+++{
+++	if (cbi->event->type == NSFB_EVENT_KEY_UP) {
+++		vita_input_url_entry();
+++	}
+++	return 1;
+++}
+++#endif
+++
++ static int
++ fb_url_move(fbtk_widget_t *widget, fbtk_callback_info *cbi)
++ {
++@@ -1208,12 +2639,41 @@ fb_localhistory_btn_clik(fbtk_widget_t *widget, fbtk_callback_info *cbi)
++ 	return 0;
++ }
++ 
+++#ifdef __vita__
+++/* MuseMod: toolbar Windows button opens the windows list */
+++static int
+++fb_windows_btn_click(fbtk_widget_t *widget, fbtk_callback_info *cbi)
+++{
+++	if (cbi->event->type != NSFB_EVENT_KEY_UP)
+++		return 0;
+++
+++	vita_menu_open_windows();
+++
+++	return 0;
+++}
+++#endif
+++
+++
+++/**
+++ * The width of a toolbar item showing an image (VitaSurf): on a toolbar
+++ * tall enough to hold it, with a margin, so there is something to hit
+++ * with a finger. The bitmap widget draws the image in the middle.
+++ */
+++static int
+++toolbar_item_width(const struct fbtk_bitmap *image, int toolbar_height)
+++{
+++	if (toolbar_height >= image->height + 4) {
+++		return image->width + 20;
+++	}
+++	return image->width;
+++}
++ 
++ /** Create a toolbar window and populate it with buttons. 
++  *
++  * The toolbar layout uses a character to define buttons type and position:
++  * b - back
++  * l - local history
+++ * w - windows list (VitaSurf MuseMod)
++  * f - forward
++  * s - stop 
++  * r - refresh
++@@ -1294,9 +2754,9 @@ create_toolbar(struct gui_window *gw,
++ 		case 'b': /* back */
++ 			widget = fbtk_create_button(toolbar, 
++ 						    (xdir == 1) ? xpos : 
++-						     xpos - left_arrow.width, 
+++						     xpos - toolbar_item_width(&left_arrow, toolbar_height), 
++ 						    padding, 
++-						    left_arrow.width, 
+++						    toolbar_item_width(&left_arrow, toolbar_height),
++ 						    -padding, 
++ 						    frame_col, 
++ 						    &left_arrow, 
++@@ -1308,9 +2768,9 @@ create_toolbar(struct gui_window *gw,
++ 		case 'l': /* local history */
++ 			widget = fbtk_create_button(toolbar,
++ 						    (xdir == 1) ? xpos : 
++-						     xpos - history_image.width,
+++						     xpos - toolbar_item_width(&history_image, toolbar_height),
++ 						    padding,
++-						    history_image.width,
+++						    toolbar_item_width(&history_image, toolbar_height),
++ 						    -padding,
++ 						    frame_col,
++ 						    &history_image,
++@@ -1319,12 +2779,30 @@ create_toolbar(struct gui_window *gw,
++ 			gw->history = widget;
++ 			break;
++ 
+++		case 'w': /* windows list (MuseMod) */
+++#ifdef __vita__
+++			widget = fbtk_create_button(toolbar,
+++						    (xdir == 1) ? xpos :
+++						     xpos - toolbar_item_width(&windows_image, toolbar_height),
+++						    padding,
+++						    toolbar_item_width(&windows_image, toolbar_height),
+++						    -padding,
+++						    frame_col,
+++						    &windows_image,
+++						    fb_windows_btn_click,
+++						    gw);
+++			gw->windows = widget;
+++#else
+++			widget = NULL;
+++#endif
+++			break;
+++
++ 		case 'f': /* forward */
++ 			widget = fbtk_create_button(toolbar,
++ 						    (xdir == 1)?xpos : 
++-						     xpos - right_arrow.width,
+++						     xpos - toolbar_item_width(&right_arrow, toolbar_height),
++ 						    padding,
++-						    right_arrow.width,
+++						    toolbar_item_width(&right_arrow, toolbar_height),
++ 						    -padding,
++ 						    frame_col,
++ 						    &right_arrow,
++@@ -1336,9 +2814,9 @@ create_toolbar(struct gui_window *gw,
++ 		case 'c': /* close the current window */
++ 			widget = fbtk_create_button(toolbar,
++ 						    (xdir == 1)?xpos : 
++-						     xpos - stop_image_g.width,
+++						     xpos - toolbar_item_width(&stop_image_g, toolbar_height),
++ 						    padding,
++-						    stop_image_g.width,
+++						    toolbar_item_width(&stop_image_g, toolbar_height),
++ 						    -padding,
++ 						    frame_col,
++ 						    &stop_image_g,
++@@ -1350,9 +2828,9 @@ create_toolbar(struct gui_window *gw,
++ 		case 's': /* stop  */
++ 			widget = fbtk_create_button(toolbar,
++ 						    (xdir == 1)?xpos : 
++-						     xpos - stop_image.width,
+++						     xpos - toolbar_item_width(&stop_image, toolbar_height),
++ 						    padding,
++-						    stop_image.width,
+++						    toolbar_item_width(&stop_image, toolbar_height),
++ 						    -padding,
++ 						    frame_col,
++ 						    &stop_image,
++@@ -1364,9 +2842,9 @@ create_toolbar(struct gui_window *gw,
++ 		case 'r': /* reload */
++ 			widget = fbtk_create_button(toolbar,
++ 						    (xdir == 1)?xpos : 
++-						     xpos - reload.width,
+++						     xpos - toolbar_item_width(&reload, toolbar_height),
++ 						    padding,
++-						    reload.width,
+++						    toolbar_item_width(&reload, toolbar_height),
++ 						    -padding,
++ 						    frame_col,
++ 						    &reload,
++@@ -1378,9 +2856,9 @@ create_toolbar(struct gui_window *gw,
++ 		case 't': /* throbber/activity indicator */
++ 			widget = fbtk_create_bitmap(toolbar,
++ 						    (xdir == 1)?xpos : 
++-						     xpos - throbber0.width,
+++						     xpos - toolbar_item_width(&throbber0, toolbar_height),
++ 						    padding,
++-						    throbber0.width,
+++						    toolbar_item_width(&throbber0, toolbar_height),
++ 						    -padding,
++ 						    frame_col, 
++ 						    &throbber0);
++@@ -1410,6 +2888,11 @@ create_toolbar(struct gui_window *gw,
++ 						 fb_url_move, gw->bw);
++ 
++ 				gw->url = widget; /* keep reference */
+++#ifdef __vita__
+++				/* VitaSurf: a tap opens the system keyboard */
+++				fbtk_set_handler(widget, FBTK_CBT_CLICK,
+++						 fb_url_click, gw->bw);
+++#endif
++ 
++ 				/* toolbar is complete */
++ 				xdir = 0;
++@@ -1501,57 +2984,65 @@ resize_toolbar(struct gui_window *gw,
++ 		switch (*itmtype) {
++ 		case 'b': /* back */
++ 			widget = gw->back;
++-			x = (xdir == 1) ? xpos : xpos - left_arrow.width;
+++			x = (xdir == 1) ? xpos : xpos - toolbar_item_width(&left_arrow, toolbar_height);
++ 			y = padding;
++-			w = left_arrow.width;
+++			w = toolbar_item_width(&left_arrow, toolbar_height);
++ 			h = -padding;
++ 			break;
++ 
++ 		case 'l': /* local history */
++ 			widget = gw->history;
++-			x = (xdir == 1) ? xpos : xpos - history_image.width;
+++			x = (xdir == 1) ? xpos : xpos - toolbar_item_width(&history_image, toolbar_height);
+++			y = padding;
+++			w = toolbar_item_width(&history_image, toolbar_height);
+++			h = -padding;
+++			break;
+++
+++		case 'w': /* windows list (MuseMod) */
+++			widget = gw->windows;
+++			x = (xdir == 1) ? xpos : xpos - toolbar_item_width(&windows_image, toolbar_height);
++ 			y = padding;
++-			w = history_image.width;
+++			w = toolbar_item_width(&windows_image, toolbar_height);
++ 			h = -padding;
++ 			break;
++ 
++ 		case 'f': /* forward */
++ 			widget = gw->forward;
++-			x = (xdir == 1) ? xpos : xpos - right_arrow.width;
+++			x = (xdir == 1) ? xpos : xpos - toolbar_item_width(&right_arrow, toolbar_height);
++ 			y = padding;
++-			w = right_arrow.width;
+++			w = toolbar_item_width(&right_arrow, toolbar_height);
++ 			h = -padding;
++ 			break;
++ 
++ 		case 'c': /* close the current window */
++ 			widget = gw->close;
++-			x = (xdir == 1) ? xpos : xpos - stop_image_g.width;
+++			x = (xdir == 1) ? xpos : xpos - toolbar_item_width(&stop_image_g, toolbar_height);
++ 			y = padding;
++-			w = stop_image_g.width;
+++			w = toolbar_item_width(&stop_image_g, toolbar_height);
++ 			h = -padding;
++ 			break;
++ 
++ 		case 's': /* stop  */
++ 			widget = gw->stop;
++-			x = (xdir == 1) ? xpos : xpos - stop_image.width;
+++			x = (xdir == 1) ? xpos : xpos - toolbar_item_width(&stop_image, toolbar_height);
++ 			y = padding;
++-			w = stop_image.width;
+++			w = toolbar_item_width(&stop_image, toolbar_height);
++ 			h = -padding;
++ 			break;
++ 
++ 		case 'r': /* reload */
++ 			widget = gw->reload;
++-			x = (xdir == 1) ? xpos : xpos - reload.width;
+++			x = (xdir == 1) ? xpos : xpos - toolbar_item_width(&reload, toolbar_height);
++ 			y = padding;
++-			w = reload.width;
+++			w = toolbar_item_width(&reload, toolbar_height);
++ 			h = -padding;
++ 			break;
++ 
++ 		case 't': /* throbber/activity indicator */
++ 			widget = gw->throbber;
++-			x = (xdir == 1) ? xpos : xpos - throbber0.width;
+++			x = (xdir == 1) ? xpos : xpos - toolbar_item_width(&throbber0, toolbar_height);
++ 			y = padding;
++-			w = throbber0.width;
+++			w = toolbar_item_width(&throbber0, toolbar_height);
++ 			h = -padding;
++ 			break;
++ 
++@@ -1621,7 +3112,13 @@ create_browser_widget(struct gui_window *gw, int toolbar_height, int furniture_w
++ 	gw->browser = fbtk_create_user(gw->window,
++ 				       0,
++ 				       toolbar_height,
+++#ifdef __vita__
+++				       /* the whole width: the page's scroll
+++					* thumb lies over it (VitaSurf) */
+++				       0,
+++#else
++ 				       -furniture_width,
+++#endif
++ 				       -furniture_width,
++ 				       browser_widget);
++ 
++@@ -1738,6 +3235,11 @@ create_normal_browser_window(struct gui_window *gw, int furniture_width)
++ 					  fb_scroll_callback,
++ 					  gw);
++ 
+++#ifdef __vita__
+++	/* drawn as a thin thumb over the page instead (VitaSurf) */
+++	fbtk_set_mapping(gw->vscroll, false);
+++#endif
+++
++ 	/* browser widget */
++ 	create_browser_widget(gw, toolbar_height, nsoption_int(fb_furniture_size));
++ 
++@@ -1780,10 +3282,44 @@ resize_normal_browser_window(struct gui_window *gw, int furniture_width)
++ 			height - toolbar_height - furniture_width);
++ 	resize_browser_widget(gw,
++ 			0, toolbar_height,
+++#ifdef __vita__
+++			width,
+++#else
++ 			width - furniture_width,
+++#endif
++ 			height - furniture_width - toolbar_height);
++ }
++ 
+++/* Whether a page has the whole screen (VitaSurf) */
+++static bool fb_fullscreen;
+++
+++/* exported interface documented in framebuffer/gui.h */
+++void vitasurf_set_fullscreen(bool on)
+++{
+++	struct gui_window *gw = window_list;
+++	int furniture = nsoption_int(fb_furniture_size);
+++	int width, height, top;
+++
+++	if (gw == NULL || fb_fullscreen == on)
+++		return;
+++	fb_fullscreen = on;
+++	width = fbtk_get_width(gw->window);
+++	height = fbtk_get_height(gw->window);
+++	top = on || gw->toolbar == NULL ? 0 : fbtk_get_height(gw->toolbar);
+++	if (gw->toolbar != NULL)
+++		fbtk_set_mapping(gw->toolbar, !on);
+++	fbtk_set_mapping(gw->status, !on);
+++	fbtk_set_mapping(gw->hscroll, !on);
+++	fbtk_set_mapping(gw->bottom_right, !on);
+++#ifndef __vita__
+++	fbtk_set_mapping(gw->vscroll, !on);
+++	width -= on ? 0 : furniture;
+++#endif
+++	resize_browser_widget(gw, 0, top, width,
+++			height - top - (on ? 0 : furniture));
+++	fbtk_request_redraw(gw->window);
+++}
+++
++ static void gui_window_add_to_window_list(struct gui_window *gw)
++ {
++ 	gw->next = NULL;
++@@ -1821,6 +3357,135 @@ static void gui_window_remove_from_window_list(struct gui_window *gw)
++ }
++ 
++ 
+++/* exported interface documented in framebuffer/gui.h */
+++void fb_window_show(struct gui_window *gw)
+++{
+++	struct gui_window *w;
+++
+++	/* the one shown is the list's first, which full screen and the like
+++	 * are done to */
+++	if (window_list != gw) {
+++		vitasurf_set_fullscreen(false);
+++		gui_window_remove_from_window_list(gw);
+++		gui_window_add_to_window_list(gw);
+++	}
+++	for (w = window_list; w != NULL; w = w->next)
+++		fbtk_set_mapping(w->window, w == gw);
+++	fbtk_request_redraw(gw->window);
+++}
+++
+++/* exported interface documented in framebuffer/gui.h */
+++struct gui_window *fb_window_first(void)
+++{
+++	return window_list;
+++}
+++
+++
+++/* The interface's colours (VitaSurf), with the dark mode option off and
+++ * on. Greys read the same in either byte order. */
+++struct fb_theme {
+++	colour frame;     /* toolbar, status bar, scrollbar surround */
+++	colour well;      /* scrollbar well */
+++	colour field;     /* URL bar */
+++	colour text;
+++};
+++
+++static const struct fb_theme fb_theme_light = {
+++	FB_FRAME_COLOUR, FB_SCROLL_COLOUR, FB_COLOUR_WHITE, FB_COLOUR_BLACK
+++};
+++
+++/* the Start menu's dark colours (vita_menu.c) */
+++static const struct fb_theme fb_theme_dark = {
+++	0xFF2C2C2C, 0xFF4A4A4A, 0xFF1B1B1B, 0xFFE8E8E8
+++};
+++
+++/* and those of a private window, by either */
+++static const struct fb_theme fb_theme_private_light = {
+++	0xFFE8C4D6, FB_SCROLL_COLOUR, FB_COLOUR_WHITE, FB_COLOUR_BLACK
+++};
+++static const struct fb_theme fb_theme_private_dark = {
+++	0xFF5C2A40, 0xFF4A4A4A, 0xFF1B1B1B, 0xFFE8E8E8
+++};
+++
+++/**
+++ * Turn the lightness of an image's grey pixels over (VitaSurf): black
+++ * lines become light ones and a greyed out button a dim one, while colours
+++ * stay. A grey stays a grey, so doing it again gives the image back.
+++ */
+++static void fb_invert_greys(struct fbtk_bitmap *image)
+++{
+++	uint8_t *p = image->pixdata;
+++	int n = image->width * image->height;
+++
+++	for (; n > 0; n--, p += 4) {
+++		int high = p[0] > p[1] ? p[0] : p[1];
+++		int low = p[0] < p[1] ? p[0] : p[1];
+++
+++		if (p[2] > high)
+++			high = p[2];
+++		if (p[2] < low)
+++			low = p[2];
+++		if (high - low < 24) {
+++			p[0] = 255 - p[0];
+++			p[1] = 255 - p[1];
+++			p[2] = 255 - p[2];
+++		}
+++	}
+++}
+++
+++static void fb_theme_icons(bool dark)
+++{
+++	static struct fbtk_bitmap *const icons[] = {
+++		&left_arrow, &right_arrow, &reload, &stop_image,
+++		&history_image, &left_arrow_g, &right_arrow_g, &reload_g,
+++		&stop_image_g, &history_image_g, &scrolll, &scrollr,
+++		&scrollu, &scrolld, &throbber0, &throbber1, &throbber2,
+++		&throbber3, &throbber4, &throbber5, &throbber6, &throbber7,
+++		&throbber8
+++	};
+++	static bool inverted;
+++	unsigned int i;
+++
+++	if (dark == inverted)
+++		return;
+++	inverted = dark;
+++	for (i = 0; i < sizeof(icons) / sizeof(icons[0]); i++)
+++		fb_invert_greys(icons[i]);
+++}
+++
+++/* exported interface documented in framebuffer/gui.h */
+++void vitasurf_apply_theme(void)
+++{
+++	bool dark = nsoption_bool(prefer_dark_mode);
+++	const struct fb_theme *t;
+++	struct gui_window *gw;
+++
+++	fb_theme_icons(dark);
+++
+++	for (gw = window_list; gw != NULL; gw = gw->next) {
+++		fbtk_widget_t *const on_frame[] = {
+++			gw->toolbar, gw->back, gw->forward, gw->history,
+++			gw->stop, gw->reload, gw->close, gw->throbber,
+++			gw->bottom_right
+++		};
+++		unsigned int i;
+++
+++		if (gw->bw != NULL && gw->bw->private_window)
+++			t = dark ? &fb_theme_private_dark :
+++				&fb_theme_private_light;
+++		else
+++			t = dark ? &fb_theme_dark : &fb_theme_light;
+++		for (i = 0; i < sizeof(on_frame) / sizeof(on_frame[0]); i++)
+++			fbtk_set_colours(on_frame[i], t->frame, t->text);
+++		fbtk_set_colours(gw->url, t->field, t->text);
+++		fbtk_set_colours(gw->status, t->frame, t->text);
+++		/* a scrollbar's colours are its surround and its well */
+++		fbtk_set_colours(gw->hscroll, t->frame, t->well);
+++		fbtk_set_colours(gw->vscroll, t->frame, t->well);
+++		fbtk_request_redraw(gw->window);
+++	}
+++}
+++
++ static struct gui_window *
++ gui_window_create(struct browser_window *bw,
++ 		struct gui_window *existing,
++@@ -1845,6 +3510,12 @@ gui_window_create(struct browser_window *bw,
++ 	/* Add it to the window list */
++ 	gui_window_add_to_window_list(gw);
++ 
+++	vitasurf_apply_theme();
+++
+++#ifdef __vita__
+++	vita_input_attach(gw);
+++#endif
+++
++ 	return gw;
++ }
++ 
++@@ -1853,6 +3524,10 @@ gui_window_destroy(struct gui_window *gw)
++ {
++ 	gui_window_remove_from_window_list(gw);
++ 
+++#ifdef __vita__
+++	/* another is shown before its widgets go (VitaSurf) */
+++	vita_input_detach(gw);
+++#endif
++ 	fbtk_destroy_widget(gw->window);
++ 
++ 	free(gw);
++@@ -1892,8 +3567,11 @@ gui_window_get_scroll(struct gui_window *g, int *sx, int *sy)
++ {
++ 	struct browser_widget_s *bwidget = fbtk_get_userpw(g->browser);
++ 
++-	*sx = bwidget->scrollx;
++-	*sy = bwidget->scrolly;
+++	/* with any scroll asked for and not yet drawn: the core sets
+++	 * the scroll and reads it back before the next redraw, and
+++	 * script expects scrollTo() to show in scrollY at once (VitaSurf) */
+++	*sx = bwidget->scrollx + bwidget->panx;
+++	*sy = bwidget->scrolly + bwidget->pany;
++ 
++ 	return true;
++ }
++@@ -2058,16 +3736,26 @@ gui_window_start_throbber(struct gui_window *g)
++ {
++ 	g->throbber_index = 0;
++ 	framebuffer_schedule(100, throbber_advance, g);
+++#ifdef __vita__
+++	vita_input_load_started(g);
+++#endif
++ }
++ 
++ static void
++ gui_window_stop_throbber(struct gui_window *gw)
++ {
+++#ifdef __vita__
+++	vita_input_load_finished(gw);
+++#endif
++ 	gw->throbber_index = -1;
++ 	fbtk_set_bitmap(gw->throbber, &throbber0);
++ 
++ 	fb_update_back_forward(gw);
++ 
+++#ifdef __vita__
+++	/* VitaSurf: memory is the main constraint, log it after each load */
+++	vita_log_memory("page load finished");
+++#endif
++ }
++ 
++ static void
++@@ -2097,6 +3785,13 @@ gui_window_place_caret(struct gui_window *g, int x, int y, int height,
++ 	fbtk_set_caret(g->browser, true, x, y, height,
++ 			gui_window_remove_caret_cb);
++ 
+++#ifdef __vita__
+++	/* VitaSurf: a form field took the caret; maybe open the keyboard,
+++	 * but not for one that had it and whose boxes were built again */
+++	if (!html_caret_kept)
+++		vita_input_caret(g, x, y, height);
+++#endif
+++
++ 	/* redraw new caret pos */
++ 	fb_queue_redraw(g->browser,
++ 			x - bwidget->scrollx,
++@@ -2114,7 +3809,22 @@ gui_window_remove_caret(struct gui_window *g)
++ 		/* browser window owns the caret, so can remove it */
++ 		fbtk_set_caret(g->browser, false, 0, 0, 0, NULL);
++ 	}
+++#ifdef __vita__
+++	vita_input_caret_removed(g);
+++#endif
+++}
+++
+++#ifdef __vita__
+++/* VitaSurf: a control asked for a value; a colour input opens the
+++ * keyboard, as no colour picker is drawn */
+++static void
+++gui_window_file_gadget_open(struct gui_window *g, struct hlcache_handle *hl,
+++		struct form_control *gadget)
+++{
+++	(void) hl;
+++	vita_input_gadget_open(g, gadget);
++ }
+++#endif
++ 
++ /**
++  * process miscellaneous window events
++@@ -2162,6 +3872,9 @@ static struct gui_window_table framebuffer_window_table = {
++ 	.set_status = gui_window_set_status,
++ 	.set_pointer = gui_window_set_pointer,
++ 	.place_caret = gui_window_place_caret,
+++#ifdef __vita__
+++	.file_gadget_open = gui_window_file_gadget_open,
+++#endif
++ };
++ 
++ 
++@@ -2196,6 +3909,10 @@ main(int argc, char** argv)
++ 		.utf8 = framebuffer_utf8_table,
++ 		.bitmap = framebuffer_bitmap_table,
++ 		.layout = framebuffer_layout_table,
+++#ifdef __vita__
+++		.file = vita_file_table,
+++		.download = vita_download_table,
+++#endif
++ 	};
++ 
++         ret = netsurf_register(&framebuffer_table);
++@@ -2218,10 +3935,22 @@ main(int argc, char** argv)
++ 	options = filepath_find(respaths, "Choices");
++ 	nsoption_read(options, nsoptions);
++ 	free(options);
+++#ifdef __vita__
+++	/* VitaSurf: settings changed from the menu override the bundled file */
+++	nsoption_read(VITASURF_USER_CHOICES, nsoptions);
+++	vita_options_floor();
+++	/* a toolbar a finger can hit: 60 pixels is 7 mm on this screen,
+++	 * where 36 was 4; a Choices file saved from the menu holds the
+++	 * old height */
+++	if (nsoption_int(fb_toolbar_size) < 60) {
+++		nsoption_set_int(fb_toolbar_size, 60);
+++	}
+++#endif
++ 	nsoption_commandline(&argc, argv, nsoptions);
++ 
++ 	/* message init */
++ 	messages = filepath_find(respaths, "Messages");
+++	word_break_file = filepath_find(respaths, "breaks.pak");
++         ret = messages_add_from_file(messages);
++ 	free(messages);
++ 	if (ret != NSERROR_OK) {
++@@ -2234,6 +3963,11 @@ main(int argc, char** argv)
++ 		die("NetSurf failed to initialise");
++ 	}
++ 
+++#ifdef __vita__
+++	/* VitaSurf: the image handlers have registered by now */
+++	vita_log_image_decoders();
+++#endif
+++
++ 	/* Override, since we have no support for non-core SELECT menu */
++ 	nsoption_set_bool(core_select_menu, true);
++ 
++@@ -2254,6 +3988,9 @@ main(int argc, char** argv)
++ 	fbtk_enable_oskb(fbtk);
++ 
++ 	urldb_load_cookies(nsoption_charp(cookie_file));
+++#ifdef __vita__
+++	urldb_load(VITASURF_URLS_PATH);
+++#endif
++ 
++ 	/* create an initial browser window */
++ 
++@@ -2271,6 +4008,24 @@ main(int argc, char** argv)
++ 	if (ret != NSERROR_OK) {
++ 		fb_warn_user("Errorcode:", messages_get_errorcode(ret));
++ 	} else {
+++#ifdef __vita__
+++		int decoders;
+++
+++		/* large images decode beside the page (VitaSurf) */
+++		if (!vita_decode_thread_wanted()) {
+++			vita_log("images: decoding stays on the main thread "
+++				 "(flag file %s)",
+++				 VITASURF_NO_DECODE_THREAD_FLAG);
+++		} else if ((decoders = image_cache_start_decoder(2,
+++				   vita_decode_thread_started)) > 0) {
+++			vita_log("images: large JPEG, PNG and WebP images "
+++				 "decode on %d threads of their own",
+++				 decoders);
+++		} else {
+++			vita_log("images: the decode thread could not be "
+++				 "started; decoding stays on the main thread");
+++		}
+++#endif
++ 		framebuffer_run();
++ 
++ 		browser_window_destroy(bw);
++diff --git a/frontends/framebuffer/schedule.c b/frontends/framebuffer/schedule.c
++index 6d1711236..c0443e785 100644
++--- a/frontends/framebuffer/schedule.c
+++++ b/frontends/framebuffer/schedule.c
++@@ -19,197 +19,557 @@
++ #include <time.h>
++ #include <stdlib.h>
++ 
+++#include <stdint.h>
+++#include <stdio.h>
+++#include <string.h>
+++
++ #include "utils/sys_time.h"
++ #include "utils/log.h"
+++#include "utils/nsurl.h"
+++#include "utils/utils.h"
++ 
++ #include "framebuffer/schedule.h"
++ 
++-/* linked list of scheduled callbacks */
++-static struct nscallback *schedule_list = NULL;
++-
++-/**
++- * scheduled callback.
+++/*
+++ * The scheduled callbacks (VitaSurf): a binary heap by due time, and of
+++ * two due at the same time the one asked for first, with a hash table
+++ * on callback and context for the rule that each pair is scheduled at
+++ * most once. They had been a linked list, which every schedule walked
+++ * twice and every run walked once for each callback it ran: with the
+++ * thousands of timers and tasks a page can keep, asking for one task
+++ * took 0.7 ms on nytimes.com, and running them all was quadratic.
++  */
++-struct nscallback
++-{
++-        struct nscallback *next;
++-	struct timeval tv;
+++struct nscallback {
+++	uint64_t due;		/**< when it comes due, microseconds */
+++	uint64_t seq;		/**< the order it was asked for */
++ 	void (*callback)(void *p);
++ 	void *p;
+++	unsigned int slot;	/**< its place in its heap */
+++	struct sched_heap *in;	/**< the heap it is in */
+++	struct nscallback *hnext; /**< next in its hash chain */
++ };
++ 
++-/**
++- * Unschedule a callback.
++- *
++- * \param  callback  callback function
++- * \param  p         user parameter, passed to callback function
++- *
++- * All scheduled callbacks matching both callback and p are removed.
+++struct sched_heap {
+++	struct nscallback **cb;
+++	unsigned int n, alloc;
+++};
+++
+++/*
+++ * A page's timers and messages are in a heap of their own and run after
+++ * whatever else is due (VitaSurf). In one queue, by due time, what the
+++ * network had brought waited behind every timer that had come due before
+++ * it: on weather.com, whose advertisers keep the page's thread busy for a
+++ * minute, the fetcher was polled 72 times in 60 s, and an image takes
+++ * several turns to come, so the page's load waited for the advertisers.
+++ * The HTML standard leaves the order between a page's timers and its other
+++ * tasks to the browser; among themselves they keep theirs.
++  */
++-static nserror schedule_remove(void (*callback)(void *p), void *p)
+++static struct sched_heap browser_heap, page_heap;
+++static void (*page_callback)(void *p);
+++
+++/* a page's timer that is due waits at most this long for the rest */
+++#define PAGE_WAIT_US 250000u
+++static uint64_t page_ran;	/**< when one last ran */
+++
+++static struct nscallback **hash;
+++static unsigned int hash_size;	/**< a power of two, or 0 */
+++static uint64_t next_seq;
+++
+++/*
+++ * How long one round of the scheduler may run callbacks before it lets
+++ * the main loop read input and draw (VitaSurf). A round ran every
+++ * callback due when it began, and while a page's timers took 30 ms each
+++ * the next round found more due than the last: rounds of 49, 75 and 118
+++ * seconds, with nothing drawn, no button read, not even Circle, in
+++ * between. The rest wait for the next round, in the same order.
+++ */
+++#define SCHED_ROUND_US 12000u /* MuseMod v13: input/draw between load slices */
+++
+++static uint64_t sched_now_us(void)
+++{
+++	struct timeval tv;
+++
+++	gettimeofday(&tv, NULL);
+++	return (uint64_t)tv.tv_sec * 1000000u + (uint64_t)tv.tv_usec;
+++}
+++
+++static unsigned int hash_of(void (*callback)(void *p), void *p)
+++{
+++	uintptr_t h = (uintptr_t)p ^ ((uintptr_t)callback * 31u);
+++
+++	h ^= h >> 15;
+++	h *= 2654435761u;
+++	h ^= h >> 13;
+++	return (unsigned int)h & (hash_size - 1);
+++}
+++
+++static struct nscallback *hash_find(void (*callback)(void *p), void *p)
+++{
+++	struct nscallback *cb;
+++
+++	if (hash_size == 0) {
+++		return NULL;
+++	}
+++	for (cb = hash[hash_of(callback, p)]; cb != NULL; cb = cb->hnext) {
+++		if (cb->callback == callback && cb->p == p) {
+++			return cb;
+++		}
+++	}
+++	return NULL;
+++}
+++
+++static void hash_unlink(struct nscallback *cb)
++ {
++-        struct nscallback *cur_nscb;
++-        struct nscallback *prev_nscb;
++-        struct nscallback *unlnk_nscb;
+++	struct nscallback **at = &hash[hash_of(cb->callback, cb->p)];
++ 
++-	/* check there is something on the list to remove */
++-        if (schedule_list == NULL) {
++-                return NSERROR_OK;
+++	while (*at != NULL && *at != cb) {
+++		at = &(*at)->hnext;
+++	}
+++	if (*at == cb) {
+++		*at = cb->hnext;
++ 	}
+++	cb->hnext = NULL;
+++}
++ 
++-	NSLOG(schedule, DEBUG, "removing %p, %p", callback, p);
+++/** Room for one more in the hash table, kept at most one per bucket. */
+++static bool hash_grow(void)
+++{
+++	struct nscallback **fresh, *cb, *next;
+++	unsigned int size = hash_size == 0 ? 256 : hash_size * 2, i, old;
++ 
++-        cur_nscb = schedule_list;
++-        prev_nscb = NULL;
+++	if (browser_heap.n + page_heap.n + 1 <= hash_size) {
+++		return true;
+++	}
+++	fresh = calloc(size, sizeof(*fresh));
+++	if (fresh == NULL) {
+++		return hash_size != 0;
+++	}
+++	old = hash_size;
+++	hash_size = size;
+++	for (i = 0; i < old; i++) {
+++		for (cb = hash[i]; cb != NULL; cb = next) {
+++			unsigned int h = hash_of(cb->callback, cb->p);
+++
+++			next = cb->hnext;
+++			cb->hnext = fresh[h];
+++			fresh[h] = cb;
+++		}
+++	}
+++	free(hash);
+++	hash = fresh;
+++	return true;
+++}
++ 
++-        while (cur_nscb != NULL) {
++-                if ((cur_nscb->callback ==  callback) &&
++-                    (cur_nscb->p ==  p)) {
++-                        /* item to remove */
+++static bool sooner(const struct nscallback *a, const struct nscallback *b)
+++{
+++	return a->due < b->due || (a->due == b->due && a->seq < b->seq);
+++}
++ 
++-                        NSLOG(schedule, DEBUG,
++-			      "callback entry %p removing  %p(%p)",
++-                             cur_nscb, cur_nscb->callback, cur_nscb->p);
+++static void heap_place(struct sched_heap *h, struct nscallback *cb,
+++		unsigned int slot)
+++{
+++	h->cb[slot] = cb;
+++	cb->in = h;
+++	cb->slot = slot;
+++}
++ 
++-                        /* remove callback */
++-                        unlnk_nscb = cur_nscb;
++-                        cur_nscb = unlnk_nscb->next;
+++static void sift_up(struct sched_heap *h, unsigned int slot)
+++{
+++	struct nscallback *cb = h->cb[slot];
++ 
++-                        if (prev_nscb == NULL) {
++-                                schedule_list = cur_nscb;
++-                        } else {
++-                                prev_nscb->next = cur_nscb;
++-                        }
++-                        free (unlnk_nscb);
++-                } else {
++-                        /* move to next element */
++-                        prev_nscb = cur_nscb;
++-                        cur_nscb = prev_nscb->next;
++-                }
++-        }
+++	while (slot > 0) {
+++		unsigned int parent = (slot - 1) / 2;
++ 
++-	return NSERROR_OK;
+++		if (!sooner(cb, h->cb[parent])) {
+++			break;
+++		}
+++		heap_place(h, h->cb[parent], slot);
+++		slot = parent;
+++	}
+++	heap_place(h, cb, slot);
+++}
+++
+++static void sift_down(struct sched_heap *h, unsigned int slot)
+++{
+++	struct nscallback *cb = h->cb[slot];
+++
+++	for (;;) {
+++		unsigned int child = slot * 2 + 1;
+++
+++		if (child >= h->n) {
+++			break;
+++		}
+++		if (child + 1 < h->n && sooner(h->cb[child + 1], h->cb[child])) {
+++			child++;
+++		}
+++		if (!sooner(h->cb[child], cb)) {
+++			break;
+++		}
+++		heap_place(h, h->cb[child], slot);
+++		slot = child;
+++	}
+++	heap_place(h, cb, slot);
+++}
+++
+++/** Take a callback out of the heap and the hash table; not freed. */
+++static void heap_take(struct nscallback *cb)
+++{
+++	struct sched_heap *h = cb->in;
+++	unsigned int slot = cb->slot;
+++	struct nscallback *last;
+++
+++	hash_unlink(cb);
+++	h->n--;
+++	if (slot == h->n) {
+++		return;
+++	}
+++	last = h->cb[h->n];
+++	heap_place(h, last, slot);
+++	if (slot > 0 && sooner(last, h->cb[(slot - 1) / 2])) {
+++		sift_up(h, slot);
+++	} else {
+++		sift_down(h, slot);
+++	}
++ }
++ 
++ /* exported function documented in framebuffer/schedule.h */
++-nserror framebuffer_schedule(int tival, void (*callback)(void *p), void *p)
+++void vitasurf_schedule_page_callback(void (*callback)(void *p))
++ {
++-	struct nscallback *nscb;
++-	struct timeval tv;
++-	nserror ret;
+++	page_callback = callback;
+++}
++ 
++-	/* ensure uniqueness of the callback and context */
++-	ret = schedule_remove(callback, p);
++-	if ((tival < 0) || (ret != NSERROR_OK)) {
++-		return ret;
+++/* exported function documented in framebuffer/schedule.h */
+++nserror framebuffer_schedule(int tival, void (*callback)(void *p), void *p)
+++{
+++	struct sched_heap *h = callback == page_callback ? &page_heap :
+++			&browser_heap;
+++	struct nscallback *cb;
+++	uint64_t due;
+++
+++	/* each callback and context is scheduled at most once */
+++	cb = hash_find(callback, p);
+++	if (tival < 0) {
+++		if (cb != NULL) {
+++			NSLOG(schedule, DEBUG, "removing %p, %p", callback, p);
+++			heap_take(cb);
+++			free(cb);
+++		}
+++		return NSERROR_OK;
++ 	}
++ 
++ 	NSLOG(schedule, DEBUG, "Adding %p(%p) in %d", callback, p, tival);
+++	due = sched_now_us() + (uint64_t)tival * 1000u;
+++
+++	if (cb != NULL) {
+++		/* asked again: due then, and after those asked for before */
+++		cb->due = due;
+++		cb->seq = next_seq++;
+++		h = cb->in;
+++		if (cb->slot > 0 && sooner(cb, h->cb[(cb->slot - 1) / 2])) {
+++			sift_up(h, cb->slot);
+++		} else {
+++			sift_down(h, cb->slot);
+++		}
+++		return NSERROR_OK;
+++	}
++ 
++-        tv.tv_sec = tival / 1000; /* miliseconds to seconds */
++-        tv.tv_usec = (tival % 1000) * 1000; /* remainder to microseconds */
+++	if (h->n == h->alloc) {
+++		unsigned int n = h->alloc == 0 ? 256 : h->alloc * 2;
+++		struct nscallback **grown = realloc(h->cb, n * sizeof(*grown));
++ 
++-	nscb = calloc(1, sizeof(struct nscallback));
+++		if (grown == NULL) {
+++			return NSERROR_NOMEM;
+++		}
+++		h->cb = grown;
+++		h->alloc = n;
+++	}
+++	if (!hash_grow()) {
+++		return NSERROR_NOMEM;
+++	}
+++	cb = calloc(1, sizeof(*cb));
+++	if (cb == NULL) {
+++		return NSERROR_NOMEM;
+++	}
+++	cb->due = due;
+++	cb->seq = next_seq++;
+++	cb->callback = callback;
+++	cb->p = p;
+++	{
+++		unsigned int at = hash_of(callback, p);
+++
+++		cb->hnext = hash[at];
+++		hash[at] = cb;
+++	}
+++	h->n++;
+++	heap_place(h, cb, h->n - 1);
+++	sift_up(h, cb->slot);
++ 
++-	gettimeofday(&nscb->tv, NULL);
++-	timeradd(&nscb->tv, &tv, &nscb->tv);
+++	return NSERROR_OK;
+++}
++ 
++-	nscb->callback = callback;
++-	nscb->p = p;
+++#ifdef __vita__
+++/*
+++ * Where the scheduler's time went, by callback (VitaSurf). Scrolling
+++ * Yamtrack spent 300 to 500 ms of each second in the scheduler and
+++ * nothing said in what: callbacks slower than 200 ms are logged one
+++ * by one, but this was many short ones. Reported once a second with
+++ * the frame line while the scheduler takes a good part of it.
+++ */
+++#define SCHED_TOP_SLOTS 24
++ 
++-        /* add to list front */
++-        nscb->next = schedule_list;
++-        schedule_list = nscb;
+++static struct {
+++	void (*callback)(void *p);
+++	unsigned int us;
+++	unsigned int calls;
+++} sched_top[SCHED_TOP_SLOTS];
++ 
++-	return NSERROR_OK;
+++static void sched_top_add(void (*callback)(void *p), unsigned int us)
+++{
+++	int i, low = 0;
+++
+++	for (i = 0; i < SCHED_TOP_SLOTS; i++) {
+++		if (sched_top[i].callback == callback) {
+++			sched_top[i].us += us;
+++			sched_top[i].calls++;
+++			return;
+++		}
+++		if (sched_top[i].us < sched_top[low].us) {
+++			low = i;
+++		}
+++	}
+++	/* a new one takes the place of the least, or an empty one */
+++	sched_top[low].callback = callback;
+++	sched_top[low].us = us;
+++	sched_top[low].calls = 1;
++ }
++ 
++ /* exported function documented in framebuffer/schedule.h */
++-int schedule_run(void)
+++void schedule_take_top(char *buf, size_t len)
++ {
++-	struct timeval tv;
++-	struct timeval nexttime;
++-	struct timeval rettime;
++-        struct nscallback *cur_nscb;
++-        struct nscallback *prev_nscb;
++-        struct nscallback *unlnk_nscb;
+++	size_t used = 0;
+++	int n, i;
+++
+++	if (len == 0) {
+++		return;
+++	}
+++	buf[0] = '\0';
+++	for (n = 0; n < 5; n++) {
+++		int best = -1;
+++		int w;
+++
+++		for (i = 0; i < SCHED_TOP_SLOTS; i++) {
+++			if (sched_top[i].calls != 0 &&
+++			    (best < 0 || sched_top[i].us > sched_top[best].us)) {
+++				best = i;
+++			}
+++		}
+++		if (best < 0 || sched_top[best].us < 1000) {
+++			break;
+++		}
+++		w = snprintf(buf + used, len - used, "%s%08x %u ms in %u",
+++			     n > 0 ? ", " : "",
+++			     (unsigned int)(uintptr_t)sched_top[best].callback,
+++			     sched_top[best].us / 1000,
+++			     sched_top[best].calls);
+++		if (w < 0 || (size_t)w >= len - used) {
+++			break;
+++		}
+++		used += w;
+++		sched_top[best].calls = 0;
+++	}
+++	for (i = 0; i < SCHED_TOP_SLOTS; i++) {
+++		sched_top[i].callback = NULL;
+++		sched_top[i].us = 0;
+++		sched_top[i].calls = 0;
+++	}
+++}
+++#endif
++ 
++-        if (schedule_list == NULL)
++-                return -1;
+++/** The callback that comes due first of all, or NULL. */
+++static struct nscallback *heap_first(void)
+++{
+++	if (browser_heap.n == 0)
+++		return page_heap.n == 0 ? NULL : page_heap.cb[0];
+++	if (page_heap.n == 0 || sooner(browser_heap.cb[0], page_heap.cb[0]))
+++		return browser_heap.cb[0];
+++	return page_heap.cb[0];
+++}
++ 
++-	/* reset enumeration to the start of the list */
++-        cur_nscb = schedule_list;
++-        prev_nscb = NULL;
++-	nexttime = cur_nscb->tv;
+++/* exported function documented in framebuffer/schedule.h */
+++/*
+++ * How long until the next scheduled callback is due, in milliseconds, at
+++ * most 50 and 0 when one is due now (VitaSurf): the idle period a page's
+++ * requestIdleCallback is given, as the event loop has nothing to do until
+++ * then.
+++ */
+++int vitasurf_schedule_free_ms(void)
+++{
+++	struct nscallback *next = heap_first();
+++	uint64_t now;
+++
+++	if (next == NULL)
+++		return 50;
+++	now = sched_now_us();
+++	if (next->due <= now)
+++		return 0;
+++	if (next->due - now >= 50000)
+++		return 50;
+++	return (int) ((next->due - now) / 1000);
+++}
++ 
++-	gettimeofday(&tv, NULL);
+++/** The callback to run of those due by a time, or NULL. */
+++static struct nscallback *heap_pick(uint64_t now)
+++{
+++	struct nscallback *b = browser_heap.n > 0 ? browser_heap.cb[0] : NULL;
+++	struct nscallback *p = page_heap.n > 0 ? page_heap.cb[0] : NULL;
+++	uint64_t at;
+++
+++	if (b != NULL && b->due >= now)
+++		b = NULL;
+++	if (p != NULL && p->due >= now)
+++		p = NULL;
+++	if (p == NULL)
+++		return b;
+++	at = sched_now_us();
+++	if (b != NULL && (at < p->due + PAGE_WAIT_US ||
+++			at < page_ran + PAGE_WAIT_US))
+++		return b;
+++	page_ran = at;
+++	return p;
+++}
++ 
++-        while (cur_nscb != NULL) {
++-                if (timercmp(&tv, &cur_nscb->tv, >)) {
++-                        /* scheduled time */
+++int schedule_run(void)
+++{
+++	uint64_t now, start, wait;
+++	struct nscallback *unlnk_nscb;
++ 
++-                        /* remove callback */
++-                        unlnk_nscb = cur_nscb;
+++	if (heap_first() == NULL) {
+++		return -1;
+++	}
++ 
++-                        if (prev_nscb == NULL) {
++-                                schedule_list = unlnk_nscb->next;
++-                        } else {
++-                                prev_nscb->next = unlnk_nscb->next;
+++	/* what was due when the round began; a callback asked for while
+++	 * it runs waits for the next */
+++	now = sched_now_us();
+++	start = now;
+++
+++	while ((unlnk_nscb = heap_pick(now)) != NULL) {
+++		heap_take(unlnk_nscb);
+++
+++                        {
+++                                struct timeval c0, c1;
+++                                unsigned int took;
+++                                /*
+++                                 * What a slow callback spent its time
+++                                 * on (VitaSurf): the phase counters
+++                                 * before and after it. Build 504 had
+++                                 * one callback of 95 seconds on a Home
+++                                 * Assistant dashboard and nothing to
+++                                 * say whether it was script, style
+++                                 * sheets, boxes or layout.
+++                                 */
+++                                unsigned int s_script = vitasurf_ms_script,
+++                                        s_jobs = vitasurf_ms_js_jobs,
+++                                        s_css = vitasurf_ms_css,
+++                                        s_sheets = vitasurf_css_parsed,
+++                                        s_inl = vitasurf_ms_inline_style,
+++                                        s_boxes = vitasurf_ms_boxes,
+++                                        s_layout = vitasurf_ms_layout,
+++                                        s_runs = vitasurf_layout_runs,
+++                                        s_image = vitasurf_ms_image,
+++                                        s_draw = vitasurf_ms_draw,
+++                                        s_index = vitasurf_ms_css_index,
+++                                        s_parse = vitasurf_ms_html_parse;
+++
+++                                vitasurf_phase = NULL;
+++                                gettimeofday(&c0, NULL);
+++                                unlnk_nscb->callback(unlnk_nscb->p);
+++                                gettimeofday(&c1, NULL);
+++                                vitasurf_phase = NULL;
+++
+++                                took = (unsigned int)
+++                                        ((c1.tv_sec - c0.tv_sec) * 1000 +
+++                                         (c1.tv_usec - c0.tv_usec) / 1000);
+++                                vitasurf_sched_calls++;
+++                                vitasurf_ms_sched += took;
+++#ifdef __vita__
+++                                sched_top_add(unlnk_nscb->callback,
+++                                              (unsigned int)
+++                                              ((c1.tv_sec - c0.tv_sec) *
+++                                               1000000 +
+++                                               (c1.tv_usec - c0.tv_usec)));
+++#endif
+++                                if (took > vitasurf_ms_sched_max) {
+++                                        vitasurf_ms_sched_max = took;
+++                                }
+++                                if (took >= 200) {
+++                                        NSLOG(netsurf, INFO,
+++                                              "slow scheduled callback "
+++                                              "%08x took %u ms: script %u, "
+++                                              "promise jobs %u, %u style "
+++                                              "sheets %u (inline %u, "
+++                                              "index %u), boxes and "
+++                                              "styles %u, %u layouts %u, "
+++                                              "images %u, drawing %u, "
+++                                              "html parse %u",
+++                                              (unsigned int)(uintptr_t)
+++                                              unlnk_nscb->callback, took,
+++                                              vitasurf_since(vitasurf_ms_script, s_script),
+++                                              vitasurf_since(vitasurf_ms_js_jobs, s_jobs),
+++                                              vitasurf_since(vitasurf_css_parsed, s_sheets),
+++                                              vitasurf_since(vitasurf_ms_css, s_css),
+++                                              vitasurf_since(vitasurf_ms_inline_style, s_inl),
+++                                              vitasurf_since(vitasurf_ms_css_index, s_index),
+++                                              vitasurf_since(vitasurf_ms_boxes, s_boxes),
+++                                              vitasurf_since(vitasurf_layout_runs, s_runs),
+++                                              vitasurf_since(vitasurf_ms_layout, s_layout),
+++                                              vitasurf_since(vitasurf_ms_image, s_image),
+++                                              vitasurf_since(vitasurf_ms_draw, s_draw),
+++                                              vitasurf_since(vitasurf_ms_html_parse, s_parse));
+++                                }
++                         }
++ 
++-                        unlnk_nscb->callback(unlnk_nscb->p);
++-
++                         free(unlnk_nscb);
++ 
++-                        /* need to deal with callback modifying the list. */
++-			if (schedule_list == NULL)
++-				return -1; /* no more callbacks scheduled */
++-			
++-                        /* reset enumeration to the start of the list */
++-                        cur_nscb = schedule_list;
++-                        prev_nscb = NULL;
++-			nexttime = cur_nscb->tv;
++-                } else {
++-			/* if the time to the event is sooner than the
++-			 * currently recorded soonest event record it 
++-			 */
++-			if (timercmp(&nexttime, &cur_nscb->tv, >)) {
++-				nexttime = cur_nscb->tv;
++-			}
++-                        /* move to next element */
++-                        prev_nscb = cur_nscb;
++-                        cur_nscb = prev_nscb->next;
++-                }
++-        }
++-
++-	/* make rettime relative to now */
++-	timersub(&nexttime, &tv, &rettime);
+++		if (sched_now_us() - start >= SCHED_ROUND_US &&
+++		    (unlnk_nscb = heap_first()) != NULL &&
+++		    unlnk_nscb->due < now) {
+++			/* the rest after input and drawing */
+++			return 0;
+++		}
+++	}
++ 
++-	NSLOG(schedule, DEBUG,
++-	      "returning time to next event as %ldms",
++-	      (rettime.tv_sec * 1000) + (rettime.tv_usec / 1000)); 
+++	unlnk_nscb = heap_first();
+++	if (unlnk_nscb == NULL) {
+++		return -1; /* no more callbacks scheduled */
+++	}
++ 
++ 	/* return next event time in milliseconds (24days max wait) */
++-        return (rettime.tv_sec * 1000) + (rettime.tv_usec / 1000);
+++	wait = unlnk_nscb->due > now ? unlnk_nscb->due - now : 0;
+++	NSLOG(schedule, DEBUG, "returning time to next event as %ums",
+++	      (unsigned int)(wait / 1000));
+++	if (wait / 1000 > 0x7fffffffu) {
+++		return 0x7fffffff;
+++	}
+++	return (int)(wait / 1000);
++ }
++ 
++ void list_schedule(void)
++ {
++-	struct timeval tv;
++-        struct nscallback *cur_nscb;
++-
++-	gettimeofday(&tv, NULL);
+++	unsigned int i;
++ 
++-        NSLOG(netsurf, INFO, "schedule list at %ld:%ld", tv.tv_sec,
++-              tv.tv_usec);
+++	NSLOG(netsurf, INFO, "schedule list at %llu us",
+++	      (unsigned long long)sched_now_us());
++ 
++-        cur_nscb = schedule_list;
++-
++-        while (cur_nscb != NULL) {
++-                NSLOG(netsurf, INFO, "Schedule %p at %ld:%ld", cur_nscb,
++-                      cur_nscb->tv.tv_sec, cur_nscb->tv.tv_usec);
++-                cur_nscb = cur_nscb->next;
++-        }
+++	for (i = 0; i < browser_heap.n; i++) {
+++		NSLOG(netsurf, INFO, "Schedule %p at %llu us",
+++		      browser_heap.cb[i],
+++		      (unsigned long long)browser_heap.cb[i]->due);
+++	}
+++	for (i = 0; i < page_heap.n; i++) {
+++		NSLOG(netsurf, INFO, "Schedule %p of a page at %llu us",
+++		      page_heap.cb[i],
+++		      (unsigned long long)page_heap.cb[i]->due);
+++	}
++ }
++ 
++ 
 diff --git a/resources/Choices b/resources/Choices
 index 7837bee..455f4b9 100644
 --- a/resources/Choices
@@ -552,11 +3635,11 @@ index 7837bee..455f4b9 100644
  fb_osk:1
 diff --git a/resources/home-en.html b/resources/home-en.html
 new file mode 100644
-index 0000000..c7be725
+index 0000000..8349d2f
 --- /dev/null
 +++ b/resources/home-en.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV Modern Browser · VitaSurf MuseMod v12</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV Modern Browser · VitaSurf MuseMod v13</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -571,7 +3654,7 @@ index 0000000..c7be725
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV Modern Browser</h1><p class="sub">VitaSurf MuseMod v12 · Modified build</p><p class="tag">Web pages · Web player · Multilingual</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV Modern Browser</h1><p class="sub">VitaSurf MuseMod v13 · Modified build</p><p class="tag">Web pages · Web player · Multilingual</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="en"><input type="text" name="q" placeholder="Search keywords"> <input type="submit" value="Search"></form><p class="hint">Press Triangle for an address, or search here</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing Search</b><span>Search without verification</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>May ask to verify</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>Video site</span></a><a class="card" href="https://en.m.wikipedia.org/wiki/PlayStation_Vita"><b>Wikipedia</b><span>Look it up</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS test</span></a></div>
 +<div class="box"><h2>Complete features</h2><ul><li>Address and search: Triangle to enter, Square to reload, L/R back/forward</li><li>Bookmarks, history, downloads, settings, zoom: press Start for the menu</li><li>Touch: tap, drag to scroll, pinch to zoom; D-pad moves focus</li><li>Modern web: JavaScript, WebAssembly, CSS, images, forms, cookies</li></ul></div>
@@ -580,11 +3663,11 @@ index 0000000..c7be725
 \ No newline at end of file
 diff --git a/resources/home-ja.html b/resources/home-ja.html
 new file mode 100644
-index 0000000..5a5f8ca
+index 0000000..db24693
 --- /dev/null
 +++ b/resources/home-ja.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV モダンブラウザ · VitaSurf MuseMod v12</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV モダンブラウザ · VitaSurf MuseMod v13</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -599,7 +3682,7 @@ index 0000000..5a5f8ca
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV モダンブラウザ</h1><p class="sub">VitaSurf MuseMod v12 · 改版</p><p class="tag">ウェブページ · ウェブプレーヤー · 多言語</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV モダンブラウザ</h1><p class="sub">VitaSurf MuseMod v13 · 改版</p><p class="tag">ウェブページ · ウェブプレーヤー · 多言語</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="ja"><input type="text" name="q" placeholder="検索キーワード"> <input type="submit" value="検索"></form><p class="hint">アドレスは △、ここでは検索できます</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing 検索</b><span>認証なしで検索</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>認証が出る場合あり</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>動画サイト</span></a><a class="card" href="https://ja.m.wikipedia.org/wiki/PlayStation_Vita"><b>ウィキペディア</b><span>調べる</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS テスト</span></a></div>
 +<div class="box"><h2>完整な機能</h2><ul><li>アドレスと検索：△ 入力、□ 再読み込み、L/R 戻る／進む</li><li>ブックマーク、履歴、ダウンロード、設定、ズーム：Start メニュー</li><li>タッチ：タップ、ドラッグ、ピンチズーム；方向キーでフォーカス</li><li>モダンウェブ：JavaScript、WebAssembly、CSS、画像、フォーム、Cookie</li></ul></div>
@@ -608,11 +3691,11 @@ index 0000000..5a5f8ca
 \ No newline at end of file
 diff --git a/resources/home-zh-cn.html b/resources/home-zh-cn.html
 new file mode 100644
-index 0000000..b80a012
+index 0000000..84af12b
 --- /dev/null
 +++ b/resources/home-zh-cn.html
 @@ -0,0 +1,21 @@
-+<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 现代浏览器 · VitaSurf MuseMod v12</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 现代浏览器 · VitaSurf MuseMod v13</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -627,7 +3710,7 @@ index 0000000..b80a012
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 现代浏览器</h1><p class="sub">VitaSurf MuseMod v12 · 自制改版</p><p class="tag">支持网页 · 网页播放器 · 多语言</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 现代浏览器</h1><p class="sub">VitaSurf MuseMod v13 · 自制改版</p><p class="tag">支持网页 · 网页播放器 · 多语言</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="zh-CN"><input type="text" name="q" placeholder="搜索关键词"> <input type="submit" value="搜索"></form><p class="hint">输入网址请按 △，或在这里搜索</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing 搜索</b><span>搜索网页（不用验证）</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>可能要验证</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>视频网站</span></a><a class="card" href="https://zh.m.wikipedia.org/wiki/PlayStation_Vita"><b>中文维基百科</b><span>查资料</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS 测试</span></a></div>
 +<div class="box"><h2>完整功能</h2><ul><li>网址与搜索：△ 输入、□ 刷新、L/R 上一页／下一页</li><li>书签、历史、下载、设置、缩放：按 Start 开菜单</li><li>触控：点按、拖动滚动、双指缩放；方向键移动焦点</li><li>现代网页：JavaScript、WebAssembly、CSS、图片、表单、Cookie</li></ul></div>
@@ -657,7 +3740,7 @@ index 751c246..e7d5794 100644
  off, every line below stays "not run".</p>
  
 diff --git a/resources/vitasurf.html b/resources/vitasurf.html
-index e3649fe..6fbeae5 100644
+index e3649fe..bbad3a8 100644
 --- a/resources/vitasurf.html
 +++ b/resources/vitasurf.html
 @@ -1,102 +1,21 @@
@@ -763,7 +3846,7 @@ index e3649fe..6fbeae5 100644
 -empty file named verbose in that folder for a detailed log.</p>
 -</body>
 -</html>
-+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 現代瀏覽器 · VitaSurf MuseMod v12</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
++<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSV 現代瀏覽器 · VitaSurf MuseMod v13</title><style>body{font-family:sans-serif;margin:0;color:#16212c;background:#e8eff5}
 +.head{background:#0d4d8f;color:#fff;padding:22px 28px 18px}
 +h1{font-size:38px;margin:4px 0}.sub{font-size:20px;margin:2px 0}.tag{font-size:19px;color:#cfe6ff;margin:6px 0}
 +.nav a{display:inline-block;margin:0 8px 10px 0;padding:12px 18px;background:#fff;border-radius:999px;color:#0d4d8f;font-size:20px;text-decoration:none}
@@ -778,7 +3861,7 @@ index e3649fe..6fbeae5 100644
 +video{width:100%;max-width:820px;background:#000;border-radius:14px}
 +.note{color:#526575;font-size:16px;line-height:1.5}
 +@media (prefers-color-scheme:dark){body{background:#12181e;color:#eef}.search,.card,.box{background:#1d262f}.card{border-color:#3a4a58}.card span,.hint,.note{color:#b9c6d2}}</style></head><body>
-+<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 現代瀏覽器</h1><p class="sub">VitaSurf MuseMod v12 · 自製改版</p><p class="tag">支援網頁 · 網頁播放器 · 多語言</p></div>
++<div class="head"><div class="nav"><a href="file:///resources/vitasurf.html">繁體中文</a><a href="file:///resources/home-zh-cn.html">简体中文</a><a href="file:///resources/home-en.html">English</a><a href="file:///resources/home-ja.html">日本語</a></div><h1>PSV 現代瀏覽器</h1><p class="sub">VitaSurf MuseMod v13 · 自製改版</p><p class="tag">支援網頁 · 網頁播放器 · 多語言</p></div>
 +<div class="main"><div class="search"><form action="https://www.bing.com/search" method="get"><input type="hidden" name="setlang" value="zh-TW"><input type="text" name="q" placeholder="搜尋關鍵字"> <input type="submit" value="搜尋"></form><p class="hint">輸入網址請按 △，或在這裡搜尋</p></div>
 +<div><a class="card" href="https://www.bing.com/"><b>Bing 搜尋</b><span>搜尋網頁（不用驗證）</span></a><a class="card" href="https://www.google.com/"><b>Google</b><span>可能要驗證</span></a><a class="card" href="https://m.youtube.com/"><b>YouTube</b><span>影片網站</span></a><a class="card" href="https://zh.m.wikipedia.org/wiki/PlayStation_Vita"><b>中文維基百科</b><span>查資料</span></a><a class="card" href="https://example.com/"><b>Example.com</b><span>HTTPS 測試</span></a></div>
 +<div class="box"><h2>完整功能</h2><ul><li>網址與搜尋：△ 輸入、□ 重新整理、L/R 上一頁／下一頁</li><li>書籤、歷史、下載、設定、縮放：按 Start 開選單</li><li>觸控：點按、拖動捲動、雙指縮放；方向鍵移動焦點</li><li>現代網頁：JavaScript、WebAssembly、CSS、圖片、表單、Cookie</li></ul></div>
@@ -1111,18 +4194,10 @@ index 0000000..3fdf6ad
 +static const char *vita_tr(enum vita_str s) { return vita_str_table[s][vita_lang()]; }
 +#endif
 diff --git a/vita/input/vita_input.c b/vita/input/vita_input.c
-index b536901..ea53037 100644
+index b536901..627dc6f 100644
 --- a/vita/input/vita_input.c
 +++ b/vita/input/vita_input.c
-@@ -31,6 +31,7 @@
-  */
- 
- #include <ctype.h>
-+#include <limits.h>
- #include <math.h>
- #include <stdbool.h>
- #include <stdint.h>
-@@ -111,7 +112,7 @@ void unmap_osk(void);
+@@ -111,7 +111,7 @@ void unmap_osk(void);
  /* Upper bound on focusable elements considered per page. */
  #define MAX_TARGETS      4096
  
@@ -1131,7 +4206,7 @@ index b536901..ea53037 100644
  
  enum direction { DIR_UP, DIR_DOWN, DIR_LEFT, DIR_RIGHT };
  
-@@ -4059,6 +4060,12 @@ void vita_window_front(struct gui_window *gw)
+@@ -4059,6 +4059,12 @@ void vita_window_front(struct gui_window *gw)
  	if (gw == NULL) {
  		return;
  	}
@@ -1144,25 +4219,8 @@ index b536901..ea53037 100644
  	if (gw != the_gw) {
  		/* nothing of the one before it goes on over this one */
  		if (the_gw != NULL) {
-@@ -4078,6 +4085,16 @@ void vita_window_front(struct gui_window *gw)
- 		the_gw = gw;
- 	}
- 	fb_window_show(gw);
-+	/* MuseMod v10: device log showed the switch logic succeeding
-+	 * (front 1 -> 2, current 2, title Google) while the screen
-+	 * still showed the old window. Mapping alone does not put
-+	 * this window over every other full-screen widget, so raise
-+	 * it to the top whenever no menu/windows screen is over it;
-+	 * those screens raise themselves again when they open. */
-+	if (gw->window != NULL && !vita_menu_is_open()) {
-+		fbtk_set_zorder(gw->window, INT_MIN);
-+		fbtk_request_redraw(gw->window);
-+	}
- }
- 
- struct browser_window *vita_window_nth(int i)
 diff --git a/vita/input/vita_menu.c b/vita/input/vita_menu.c
-index 356cd9a..9d10218 100644
+index 356cd9a..92521f1 100644
 --- a/vita/input/vita_menu.c
 +++ b/vita/input/vita_menu.c
 @@ -39,6 +39,7 @@
@@ -1478,7 +4536,7 @@ index 356cd9a..9d10218 100644
  	}
  }
  
-@@ -2043,6 +2062,430 @@ void vita_menu_progress(const char *label, int percent)
+@@ -2043,6 +2062,411 @@ void vita_menu_progress(const char *label, int percent)
  	fbtk_request_redraw(bar);
  }
  
@@ -1547,13 +4605,12 @@ index 356cd9a..9d10218 100644
 +			fbtk_set_mapping(win_cards[i], false);
 +			continue;
 +		}
-+		bool current = false;
 +		{
 +			const char *title = browser_window_get_title(bw);
 +			nsurl *url = NULL;
 +			char name[TITLE_BYTES + 8];
 +			char addr[TITLE_BYTES + 8];
-+				current = bw->window == vita_input_window();
++			bool current = bw->window == vita_input_window();
 +
 +			shorten(name, sizeof(name), title != NULL ? title :
 +				vita_tr(VS_WINDOW_NO_PAGE));
@@ -1573,16 +4630,11 @@ index 356cd9a..9d10218 100644
 +					 name, addr);
 +			}
 +		}
-+		/* MuseMod v10: the current window's card is orange
-+		 * whether or not it is the selected one, so the marker
-+		 * visibly moves after a switch; selection alone is
-+		 * pale blue. */
 +		fbtk_set_colours(win_cards[i],
-+				 current ? COLOUR_WIN_CUR :
-+				 index == win_selected ? 0xFFFFE8C8 :
++				 index == win_selected ? COLOUR_WIN_CUR :
 +				 COLOUR_WIN_CARD,
-+				 current ? COLOUR_SELECTED_TEXT :
-+				 COLOUR_WIN_TEXT);
++				 index == win_selected ?
++				 COLOUR_SELECTED_TEXT : COLOUR_WIN_TEXT);
 +		fbtk_set_pos_and_size(win_cards[i],
 +				      MENU_PAD + (i % 2) * (card_w + MENU_PAD),
 +				      WIN_TITLE_H + MENU_PAD +
@@ -1641,16 +4693,6 @@ index 356cd9a..9d10218 100644
 +		return;
 +	}
 +	vita_window_front(bw->window);
-+	/* MuseMod v10: log proved current/title changed but the
-+	 * picture did not. Put the scroll ring back in screen
-+	 * order, drop any pinch-zoom snapshot of the old page,
-+	 * raise this window over stale full-screen widgets once
-+	 * the windows screen is closed, and repaint everything. */
-+	vita_surface_unring();
-+	vita_surface_preview_zoom_end(true);
-+	if (!windows_open && bw->window->window != NULL) {
-+		fbtk_set_zorder(bw->window->window, INT_MIN);
-+	}
 +	if (bw->window->browser != NULL) {
 +		fbtk_set_focus(bw->window->browser);
 +	}
@@ -1659,9 +4701,6 @@ index 356cd9a..9d10218 100644
 +	    url != NULL) {
 +		fbtk_set_text(bw->window->url, nsurl_access(url));
 +		nsurl_unref(url);
-+	}
-+	if (bw->window->window != NULL) {
-+		fbtk_request_redraw(bw->window->window);
 +	}
 +	fbtk_request_redraw(fbtk);
 +	cur = vita_input_window();
@@ -1909,7 +4948,7 @@ index 356cd9a..9d10218 100644
  /* ------------------------------------------------------------------------ */
  /* Entry points                                                             */
  
-@@ -2050,11 +2493,14 @@ bool vita_menu_is_open(void)
+@@ -2050,11 +2474,14 @@ bool vita_menu_is_open(void)
  {
  	/* the settings screen is the menu's too: it takes the buttons
  	 * and holds the page still while it is up */
@@ -1925,7 +4964,7 @@ index 356cd9a..9d10218 100644
  	if (menu_open && menu != NULL) {
  		fbtk_request_redraw(menu);
  	}
-@@ -2083,6 +2529,10 @@ void vita_menu_restyle(void)
+@@ -2083,6 +2510,10 @@ void vita_menu_restyle(void)
  		fbtk_destroy_widget(bar);
  		bar = NULL;
  	}
@@ -1936,7 +4975,7 @@ index 356cd9a..9d10218 100644
  }
  
  void vita_menu_open_at_settings(void)
-@@ -2101,6 +2551,7 @@ void vita_menu_open_at_settings(void)
+@@ -2101,6 +2532,7 @@ void vita_menu_open_at_settings(void)
  
  void vita_menu_close(void)
  {
@@ -1944,7 +4983,7 @@ index 356cd9a..9d10218 100644
  	vita_settings_close();
  	if (asking != NULL) {
  		vita_surface_hold_progress(false);
-@@ -2141,8 +2592,20 @@ bool vita_menu_open_files(void)
+@@ -2141,8 +2573,20 @@ bool vita_menu_open_files(void)
  	return open_view(VIEW_FILES);
  }
  
@@ -1965,7 +5004,7 @@ index 356cd9a..9d10218 100644
  	if (vita_settings_is_open()) {
  		vita_settings_close();
  		return;
-@@ -2170,6 +2633,9 @@ bool vita_menu_key(enum nsfb_key_code_e key, bool down)
+@@ -2170,6 +2614,9 @@ bool vita_menu_key(enum nsfb_key_code_e key, bool down)
  	if (vita_settings_is_open()) {
  		return vita_settings_key(key, down);
  	}
@@ -2216,3 +5255,40 @@ index dd25909..629bba7 100644
  override FB_IMAGE_left_arrow_g := $(VITASURF_ICONS)/back_g.png
  override FB_IMAGE_right_arrow_g := $(VITASURF_ICONS)/forward_g.png
  override FB_IMAGE_reload_g := $(VITASURF_ICONS)/reload_g.png
+diff --git a/vita/surface/vita.c b/vita/surface/vita.c
+index dec8034..f8f8a7d 100644
+--- a/vita/surface/vita.c
++++ b/vita/surface/vita.c
+@@ -130,7 +130,7 @@
+  * back up every BUSY_FRAME_US with a spinner over it, and reads the
+  * cancel button (Circle, or Cross) as a request to stop the running script.
+  */
+-#define BUSY_AFTER_US    400000
++#define BUSY_AFTER_US    150000 /* MuseMod v13 */
+ #define BUSY_FRAME_US    50000
+ #define BUSY_STACK_SIZE  (32 * 1024)
+ /* a little ahead of the main thread (0x10000100), should they share */
+@@ -2113,6 +2113,7 @@ static int vpres_thread_main(SceSize args, void *argp)
+ 		}
+ 		now = sceKernelGetProcessTimeWide();
+ 		if (vs->tex == NULL || vs->dialog || vs->busy_shown ||
++		    vs->cover.x1 > vs->cover.x0 ||
+ 		    vs->moving || vs->tex_stale || vs->zoom != 1.0f ||
+ 		    vs->zoom_release ||
+ 		    now - vs->last_present_us < VPRES_AFTER_US) {
+@@ -2123,6 +2124,7 @@ static int vpres_thread_main(SceSize args, void *argp)
+ 		}
+ 		/* looked at again, now that nothing else draws */
+ 		if (vs->tex != NULL && !vs->dialog && !vs->busy_shown &&
++		    vs->cover.x1 <= vs->cover.x0 &&
+ 		    !vs->moving && !vs->tex_stale && vs->zoom == 1.0f &&
+ 		    !vs->zoom_release) {
+ 			for (i = 0; i < VS_VIDEO_MAX; i++) {
+@@ -3113,6 +3115,7 @@ void vita_surface_video_cover(const nsfb_bbox_t *area)
+ 	if (memcmp(&vs->cover, area, sizeof(vs->cover)) != 0) {
+ 		gpu_lock(vs);
+ 		vs->cover = *area;
++		vs->dirty = true; /* MuseMod v13: menu painted once, steady */
+ 		gpu_unlock(vs);
+ 	}
+ }
