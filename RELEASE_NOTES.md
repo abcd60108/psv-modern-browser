@@ -1,3 +1,31 @@
+# VitaSurf MuseMod v11
+
+Asset: `VitaSurf-MuseMod-v11.vpk`
+Size: 22002583 bytes (21.0 MiB)
+SHA-256: 26892028cdff53382480859cee9fbb75d4e1c55e347833e84a85d1fc0b604589
+
+## 繁體中文
+- **版本號改好**：PSV 資訊的「版本」現在顯示 **11.00**（APP_VER 11.00），跟 v11 對應。之後照這個規則：v12 顯示 12.00、v13 顯示 13.00。
+- 首頁標記更新為 v11。其他功能不變：視窗切換顯示修復（v10）、視窗獨立畫面、名稱 VitaSurf MuseMod、Google 驗證正常、語言切換、選單多語言、Bing 搜尋維持。Title ID `VSRF00001`，覆蓋 v10 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v11 尚未在真實 PSV 實測；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- **版本号改好**：PSV 信息的「版本」现在显示 **11.00**（APP_VER 11.00），跟 v11 对应。之后照这个规则：v12 显示 12.00、v13 显示 13.00。
+- 首页标记更新为 v11。其他功能不变：窗口切换显示修复（v10）、窗口独立画面、名称 VitaSurf MuseMod、Google 验证正常、语言切换、菜单多语言、Bing 搜索维持。Title ID `VSRF00001`，覆盖 v10 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v11 尚未在真实 PSV 实测；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- **Version number fixed**: the PSV info screen now shows version **11.00** (APP_VER 11.00), matching v11. Future releases follow the same rule: v12 shows 12.00, v13 shows 13.00.
+- Home pages marked v11. No other changes: v10 window-switch display fix, separate windows screen, VitaSurf MuseMod name, Google verification normal, language switching, multilingual menus and Bing search unchanged. Title ID `VSRF00001`, installs over v10 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v11 not yet tested on a real PSV. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v10
 
 Asset: `VitaSurf-MuseMod-v10.vpk`
