@@ -7883,3 +7883,5 @@ index dec8034..4ff0aed 100644
  		gpu_unlock(vs);
  	}
  }
+
+# v25: navigate breadcrumb WARNING, connect timeout 15s, low-speed stall 30s

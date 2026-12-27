@@ -15,6 +15,22 @@ v19, v20, and v21 crash on startup on a real PSV (C2-12828-1) due to a stale obj
 
 ---
 
+# VitaSurf MuseMod v25
+
+Asset: `VitaSurf-MuseMod-v25.vpk`
+Size: 22031654 bytes (21.0 MiB)
+SHA-256: faefc3b613aadf40de284b3e00059c9a8a6d377848b0191aebb0c0dd00a7627c
+
+## 繁體中文
+- 點首頁 Google 卡片還在跑：卡片連結正確（google.com），log 沒有導航記錄（原本 INFO 被過濾）。v25 導航寫入 log、連線逾時 15 秒、停滯 30 秒失敗不再等 180 秒。版本 **25.00**，覆蓋 v24。v19/v20/v21 會當機不要裝。
+- 限制：v25 尚未在真實 PSV 實測；Google 登入未保證；全部網站不能保證，DRM 不播，Alpha。
+## 简体中文
+- 点首页 Google 卡片还在跑：链接正确，日志没有导航记录。v25 导航写入日志、连接超时 15 秒、停滞 30 秒失败。版本 **25.00**。v19/v20/v21 会崩溃不要装。尚未真机实测，Google 登录未保证，DRM 不播，Alpha。
+## English
+- Home Google card kept spinning: link was correct, navigation was not logged. v25 logs navigation, 15s connect timeout, 30s stall failure. Version **25.00**. v19/v20/v21 crash, do not install. Not yet tested on real PSV, Google sign-in not guaranteed, DRM does not play, Alpha.
+
+---
+
 # VitaSurf MuseMod v24
 
 Asset: `VitaSurf-MuseMod-v24.vpk`
