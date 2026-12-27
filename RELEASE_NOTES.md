@@ -1,3 +1,37 @@
+# VitaSurf MuseMod v8
+
+Asset: `VitaSurf-MuseMod-v8.vpk`
+Size: 22000279 bytes (21.0 MiB)
+SHA-256: 9c859271f9610bc93bb3f52f831cb140557233fda080df2da3c63723f0a7f5c9
+
+## 繁體中文
+- **視窗分開，不跑到選單**：工具列視窗按鈕（和主選單「視窗」）直接開獨立的視窗畫面，不再進主選單的清單頁。
+- 獨立畫面有自己的標題列「視窗（數量）」、視窗卡片（頁面標題＋網址，目前視窗標示「目前」）、點卡片切換；底部有新視窗、關閉這個、私人瀏覽、返回頁面。關閉直接回頁面，不回主選單。
+- 點視窗卡片真的切換到那個視窗的頁面（內容、網址列、工具列一起換），目前標示跟著更新。
+- 名稱 VitaSurf MuseMod、v4 Google 驗證正常、v5 語言切換、選單多語言、Bing 搜尋維持。Title ID `VSRF00001`，覆蓋 v7 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v8 獨立視窗畫面尚未在真實 PSV 實測；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- **窗口分开，不跑到菜单**：工具栏窗口按钮（和主菜单「窗口」）直接开独立的窗口画面，不再进主菜单的列表页。
+- 独立画面有自己的标题栏「窗口（数量）」、窗口卡片（页面标题＋网址，当前窗口标示「当前」）、点卡片切换；底部有新窗口、关闭这个、私人浏览、返回页面。关闭直接回页面，不回主菜单。
+- 点窗口卡片真的切换到那个窗口的页面（内容、地址栏、工具栏一起换），当前标示跟着更新。
+- 名称 VitaSurf MuseMod、v4 Google 验证正常、v5 语言切换、菜单多语言、Bing 搜索维持。Title ID `VSRF00001`，覆盖 v7 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v8 独立窗口画面尚未在真实 PSV 实测；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- **Windows are separate, not in the menu**: the toolbar Windows button (and the main menu's Windows row) opens a standalone windows screen directly, no longer a list page inside the main menu.
+- The standalone screen has its own "Windows (count)" title bar, window cards (page title + URL, current window marked "Current"), tap a card to switch; footer has New window, Close this one, Private, Back to page. Closing returns straight to the page, never the main menu.
+- Tapping a window card actually switches to that window's page (content, address bar and toolbar), and the Current marker follows.
+- VitaSurf MuseMod name, v4 Google verification normal, v5 language switching, multilingual menus and Bing search unchanged. Title ID `VSRF00001`, installs over v7 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v8 standalone windows screen not yet tested on a real PSV. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v7
 
 Asset: `VitaSurf-MuseMod-v7.vpk`
