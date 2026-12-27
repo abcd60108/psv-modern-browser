@@ -4,7 +4,7 @@
 
 ## 繁體中文
 
-PS Vita 自製現代瀏覽器改版 **VitaSurf MuseMod v25**，目標是支援網頁、網頁播放器與多語言。`.vpk` 放在 GitHub Releases，可直接下載安裝。PSV 資訊的版本跟版號對應：v25 顯示 25.00。
+PS Vita 自製現代瀏覽器改版 **VitaSurf MuseMod v26**，目標是支援網頁、網頁播放器與多語言。`.vpk` 放在 GitHub Releases，可直接下載安裝。PSV 資訊的版本跟版號對應：v26 顯示 26.00。
 
 > ⚠️ **會當機版本，不要裝**：v19、v20、v21 在真實 PSV 開機當機（C2-12828-1）。請用 **v22 或更新**。其他版本沒有證據會這樣當機。
 
@@ -22,7 +22,6 @@ PS Vita 自製現代瀏覽器改版 **VitaSurf MuseMod v25**，目標是支援�
 - 多語言首頁：繁體中文、简体中文、English、日本語，大按鈕切換；預設 Accept-Language 以繁體中文優先
 - 首頁快捷：Google 搜尋、YouTube、中文維基百科、網頁播放器測試影片
 - 電腦版／手機版切換（選單與設定，四語，保存，切換重新載入）：手機版 PSV 身分；電腦版桌面身分、1280 寬版面
-- 本地時間同步：Asia/Taipei 跟系統時區，JS Date 跟著；設定／工具可和網路時間比對
 - 當機修復：記憶體退回安全預算（快取 24 MB、JS 96 MB 封頂 128、堆積保留 32 MB），不要超過
 - 按鍵與觸控操作，960×544
 
@@ -33,7 +32,7 @@ PS Vita 自製現代瀏覽器改版 **VitaSurf MuseMod v25**，目標是支援�
 - Alpha 軟體；本改版尚未在真實 PSV 上實測，首頁語言切換不會保存（每次開啟預設繁體中文首頁）
 
 ### 下載與安裝
-1. 從本儲存庫的 **Releases** 下載 `VitaSurf-MuseMod-v25.vpk`。
+1. 從本儲存庫的 **Releases** 下載 `VitaSurf-MuseMod-v26.vpk`。
 2. PSV 需要 HENkaku 或 Ensō，並安裝 VitaShell。
 3. 在 HENkaku 設定打開 **Enable Unsafe Homebrew**。
 4. 把 `.vpk` 複製到 PSV 的 `ux0:`（USB 或 FTP）。
@@ -53,7 +52,7 @@ NetSurf：https://www.netsurf-browser.org/
 
 ## 简体中文
 
-PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v25**，目标是支持网页、网页播放器与多语言。`.vpk` 放在 GitHub Releases，可直接下载安装。PSV 信息的版本跟版号对应：v25 显示 25.00。
+PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v26**，目标是支持网页、网页播放器与多语言。`.vpk` 放在 GitHub Releases，可直接下载安装。PSV 信息的版本跟版号对应：v26 显示 26.00。
 
 > ⚠️ **会崩溃版本，不要装**：v19、v20、v21 在真实 PSV 开机崩溃（C2-12828-1）。请用 **v22 或更新**。其他版本没有证据会这样崩溃。
 
@@ -71,7 +70,6 @@ PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v25**，目标是支持�
 - 多语言首页：繁體中文、简体中文、English、日本語，大按钮切换；默认 Accept-Language 以繁体中文优先
 - 首页快捷：Google 搜索、YouTube、中文维基百科、网页播放器测试视频
 - 电脑版／手机版切换（菜单与设置，四语，保存，切换重新载入）：手机版 PSV 身份；电脑版桌面身份、1280 宽版面
-- 本地时间同步：Asia/Taipei 跟系统时区，JS Date 跟着；设置／工具可和网络时间比对
 - 崩溃修复：内存退回安全预算（缓存 24 MB、JS 96 MB 封顶 128、堆保留 32 MB），不要超过
 - 按键与触控操作，960×544
 
@@ -82,7 +80,7 @@ PS Vita 自制现代浏览器改版 **VitaSurf MuseMod v25**，目标是支持�
 - Alpha 软件；本改版尚未在真实 PSV 上实测，首页语言切换不会保存（每次打开默认繁体中文首页）
 
 ### 下载与安装
-1. 从本仓库的 **Releases** 下载 `VitaSurf-MuseMod-v25.vpk`。
+1. 从本仓库的 **Releases** 下载 `VitaSurf-MuseMod-v26.vpk`。
 2. PSV 需要 HENkaku 或 Ensō，并安装 VitaShell。
 3. 在 HENkaku 设置打开 **Enable Unsafe Homebrew**。
 4. 把 `.vpk` 复制到 PSV 的 `ux0:`（USB 或 FTP）。
@@ -102,7 +100,7 @@ NetSurf：https://www.netsurf-browser.org/
 
 ## English
 
-**VitaSurf MuseMod v25** is a modified PS Vita homebrew web browser aiming for modern web pages, web media playback, and a multilingual start page. The `.vpk` is downloadable from GitHub Releases. The PSV info version matches the release number: v25 shows 25.00.
+**VitaSurf MuseMod v26** is a modified PS Vita homebrew web browser aiming for modern web pages, web media playback, and a multilingual start page. The `.vpk` is downloadable from GitHub Releases. The PSV info version matches the release number: v26 shows 26.00.
 
 > ⚠️ **Crashing versions — do not install**: v19, v20, and v21 crash on startup on a real PSV (C2-12828-1). Use **v22 or newer**. No evidence other versions crash this way.
 
@@ -120,7 +118,6 @@ NetSurf：https://www.netsurf-browser.org/
 - Multilingual start page: 繁體中文, 简体中文, English, 日本語 with large touch targets; default Accept-Language prefers Traditional Chinese
 - Start-page shortcuts: Google Search, YouTube, Wikipedia, and a web-player test video
 - Desktop/mobile site switching (menu + settings, four languages, persisted, reloads): mobile PSV identity; desktop identity, 1280-wide layout
-- Local time sync: Asia/Taipei system zone, JS Date follows; compare with network time in Settings/Tools
 - Crash fix: memory back to safe budgets (24 MB cache, JS 96 MB capped 128, 32 MB heap reserve), never exceed
 - Button and touch controls at 960×544
 
@@ -131,7 +128,7 @@ NetSurf：https://www.netsurf-browser.org/
 - Alpha software; this modified build has not yet been tested on a real PSV, and the start-page language choice is not persisted (it opens on the Traditional Chinese page)
 
 ### Download and install
-1. Download `VitaSurf-MuseMod-v25.vpk` from this repository's **Releases**.
+1. Download `VitaSurf-MuseMod-v26.vpk` from this repository's **Releases**.
 2. Your Vita needs HENkaku or Ensō and VitaShell.
 3. Turn on **Enable Unsafe Homebrew** in HENkaku Settings.
 4. Copy the `.vpk` to `ux0:` on the Vita (USB or FTP).

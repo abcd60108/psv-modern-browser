@@ -15,6 +15,25 @@ v19, v20, and v21 crash on startup on a real PSV (C2-12828-1) due to a stale obj
 
 ---
 
+# VitaSurf MuseMod v26
+
+Asset: `VitaSurf-MuseMod-v26.vpk`
+Size: 22034455 bytes (21.0 MiB)
+SHA-256: 48198e91fe20fec902e422f0734788428ffdcc6444454611e68312501ab0260e
+
+## 繁體中文
+- 本地時間同步取消：設定／工具列、網路時間比對、TZ 強制全部移除，系統時間照舊。
+- Google 無法載入網頁：v23 正常載入，退回 v24/v25 網路改動（TLS 套件順序、HTTP/2 優先序、timer、逾時），回到 v23 載入方式；crypto 全域與 Accept-Language 修正保留。版本 **26.00**，覆蓋 v25。v19/v20/v21 會當機不要裝。
+- 限制：v26 尚未在真實 PSV 實測；Google 登入未保證；全部網站不能保證，DRM 不播，Alpha。
+## 简体中文
+- 本地时间同步取消：设置／工具行、网络时间比对、TZ 强制全部移除，系统时间照旧。
+- Google 无法载入网页：v23 正常载入，退回 v24/v25 网络改动（TLS 套件顺序、HTTP/2 优先序、timer、超时），回到 v23 载入方式。版本 **26.00**。v19/v20/v21 会崩溃不要装。尚未真机实测，Google 登录未保证，DRM 不播，Alpha。
+## English
+- Local time sync removed: Settings/Tools rows, network-time check and TZ forcing gone; system time as-is.
+- Google page loading: v23 loaded normally, so v24/v25 network changes (TLS cipher order, HTTP/2 priority, timer, timeouts) reverted to v23 loading behavior; crypto-global and Accept-Language fixes kept. Version **26.00**. v19/v20/v21 crash, do not install. Not yet tested on real PSV, Google sign-in not guaranteed, DRM does not play, Alpha.
+
+---
+
 # VitaSurf MuseMod v25
 
 Asset: `VitaSurf-MuseMod-v25.vpk`

@@ -7885,3 +7885,4 @@ index dec8034..4ff0aed 100644
  }
 
 # v25: navigate breadcrumb WARNING, connect timeout 15s, low-speed stall 30s
+# v26: remove local time sync (rows, sceRtc network check, TZ forcing); revert v24/v25 network changes (TLS cipher order, HTTP/2 stream weight, PAGE_WAIT 250ms, low-speed 180s, no connect timeout) to v23 loading; full clean rebuild
