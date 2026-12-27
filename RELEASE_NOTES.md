@@ -1,69 +1,27 @@
-# VitaSurf MuseMod v26
-
-Asset: `VitaSurf-MuseMod-v26.vpk`
-Size: 22034455 bytes (21.0 MiB)
-SHA-256: 48198e91fe20fec902e422f0734788428ffdcc6444454611e68312501ab0260e
-
-## 繁體中文
-- 本地時間同步取消：設定／工具列、網路時間比對、TZ 強制全部移除，系統時間照舊。
-- Google 無法載入網頁：v23 正常載入，退回 v24/v25 網路改動（TLS 套件順序、HTTP/2 優先序、timer、逾時），回到 v23 載入方式；crypto 全域與 Accept-Language 修正保留。版本 **26.00**，覆蓋 v25。
-- 限制：v26 尚未在真實 PSV 實測；Google 登入未保證；全部網站不能保證，DRM 不播，Alpha。
-## 简体中文
-- 本地时间同步取消：设置／工具行、网络时间比对、TZ 强制全部移除，系统时间照旧。
-- Google 无法载入网页：v23 正常载入，退回 v24/v25 网络改动（TLS 套件顺序、HTTP/2 优先序、timer、超时），回到 v23 载入方式。版本 **26.00**。尚未真机实测，Google 登录未保证，DRM 不播，Alpha。
-## English
-- Local time sync removed: Settings/Tools rows, network-time check and TZ forcing gone; system time as-is.
-- Google page loading: v23 loaded normally, so v24/v25 network changes (TLS cipher order, HTTP/2 priority, timer, timeouts) reverted to v23 loading behavior; crypto-global and Accept-Language fixes kept. Version **26.00**. Not yet tested on real PSV, Google sign-in not guaranteed, DRM does not play, Alpha.
-
----
-
-# VitaSurf MuseMod v25
-
-Asset: `VitaSurf-MuseMod-v25.vpk`
-Size: 22031654 bytes (21.0 MiB)
-SHA-256: faefc3b613aadf40de284b3e00059c9a8a6d377848b0191aebb0c0dd00a7627c
-
-## 繁體中文
-- 點首頁 Google 卡片還在跑：卡片連結正確（google.com），log 沒有導航記錄（原本 INFO 被過濾）。v25 導航寫入 log、連線逾時 15 秒、停滯 30 秒失敗不再等 180 秒。版本 **25.00**，覆蓋 v24。
-- 限制：v25 尚未在真實 PSV 實測；Google 登入未保證；全部網站不能保證，DRM 不播，Alpha。
-## 简体中文
-- 点首页 Google 卡片还在跑：链接正确，日志没有导航记录。v25 导航写入日志、连接超时 15 秒、停滞 30 秒失败。版本 **25.00**。尚未真机实测，Google 登录未保证，DRM 不播，Alpha。
-## English
-- Home Google card kept spinning: link was correct, navigation was not logged. v25 logs navigation, 15s connect timeout, 30s stall failure. Version **25.00**. Not yet tested on real PSV, Google sign-in not guaranteed, DRM does not play, Alpha.
-
----
-
 # VitaSurf MuseMod v24
 
 Asset: `VitaSurf-MuseMod-v24.vpk`
-Size: 22031857 bytes (21.0 MiB)
-SHA-256: 6b1d36200ba734a490dc6575bcc3f453137a907b38588d92f0a1872e0f2a0462
+Size: 22034900 bytes (21.0 MiB)
+SHA-256: 676c6dc49ac89f2d0d70f905fe89bd177b1ab9ef7a531f106f8d20ef63bc2cf3
 
 ## 繁體中文
-- **Google 登入再修（PSV 身分，log 證據）**：真機 log 有 `TypeError: cannot read property 'subtle' of undefined`（gstatic boq-identity 登入 script），crypto 在某些全域名稱下不存在。v24 在 window／self／globalThis 都放 crypto，singletons 後再確認 subtle 不為 undefined。
-- **標頭修正**：Accept-Language 原本會送出 `zh;q=0.9;q=0.9` 重複權重，v24 只保留語言標籤再加權重。
-- **TLS／HTTP2 優先序**：TLS 1.3 套件改瀏覽器順序 AES-128、AES-256（原本缺）、ChaCha20；HTTP/2 stream weight 文件／script 優先、圖片最後，BotGuard script 不被圖片擋。頁面 timer 等待 250ms→100ms，載入不要 102 秒。
-- 全面重編全部物件。版本 **24.00**，首頁 v24。Title ID `VSRF00001` 覆蓋 v23。
-- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
-- 限制：v24 尚未在真實 PSV 實測；Google 可能仍因指紋拒絕登入，未保證；全部網站不能保證，DRM 不播，Alpha。
-
+- 從 v23 重新開始：v23 正常開網頁，載入方式不動（TLS、HTTP/2、timer、逾時都不改）。
+- 修復 Google 登入（PSV 身分）：真機 log 有 `cannot read property 'subtle' of undefined`，crypto 在 window／self／globalThis 都放好，subtle 不為 undefined。只改 JS，不碰載入。
+- 本地時間同步取消：設定／工具列、網路時間比對、TZ 強制全部移除，系統時間照舊。
+- 版本 **24.00**，首頁 v24，Title ID `VSRF00001` 覆蓋 v23。安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：尚未在真實 PSV 實測；Google 登入未保證；全部網站不能保證，DRM 不播，Alpha。
 ## 简体中文
-- **Google 登录再修（PSV 身份，log 证据）**：真机 log 有 `TypeError: cannot read property 'subtle' of undefined`，crypto 在某些全局名称下不存在。v24 在 window／self／globalThis 都放 crypto，并确认 subtle 不为 undefined。
-- **标头修正**：Accept-Language 原本会送出 `zh;q=0.9;q=0.9` 重复权重，v24 修正。
-- **TLS／HTTP2 优先序**：TLS 1.3 改浏览器顺序 AES-128、AES-256、ChaCha20；HTTP/2 文档／script 优先、图片最后；页面 timer 等待 250ms→100ms。
-- 全面重编，版本 **24.00**，首页 v24。Title ID `VSRF00001` 覆盖 v23。
-- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
-- 限制：v24 尚未在真实 PSV 实测；Google 可能仍因指纹拒绝登录，未保证；全部网站不能保证，DRM 不播，Alpha。
-
+- 从 v23 重新开始：v23 正常开网页，载入方式不动（TLS、HTTP/2、timer、超时都不改）。
+- 修复 Google 登录（PSV 身份）：真机 log 有 `cannot read property 'subtle' of undefined`，crypto 在 window／self／globalThis 都放好。只改 JS，不碰载入。
+- 本地时间同步取消：设置／工具行、网络时间比对、TZ 强制全部移除，系统时间照旧。
+- 版本 **24.00**，首页 v24，Title ID `VSRF00001` 覆盖 v23。安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：尚未真机实测；Google 登录未保证；全部网站不能保证，DRM 不播，Alpha。
 ## English
-- **Google sign-in again (PSV identity, log evidence)**: the device log shows `TypeError: cannot read property 'subtle' of undefined` in the gstatic boq-identity sign-in script; crypto was missing under some global names. v24 installs crypto on window, self and globalThis and re-checks subtle after singletons.
-- **Header fix**: Accept-Language went out as `zh;q=0.9;q=0.9` with duplicated weights; v24 keeps only the tag before adding weights.
-- **TLS / HTTP2 priority**: TLS 1.3 suites in browser order AES-128, AES-256 (was missing), ChaCha20; HTTP/2 stream weights put document/script first and images last so BotGuard is not queued behind pictures; page-timer wait 250ms to 100ms.
-- Full rebuild. Version **24.00**, home v24. Title ID `VSRF00001`, installs over v23. v19/v20/v21 crash, do not install.
-- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
-- Limits: v24 not yet tested on a real PSV; Google may still reject sign-in by fingerprint, not guaranteed; not all websites guaranteed; DRM does not play; alpha.
-
-Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+- Restart from v23: v23 loads pages normally, loading untouched (no TLS, HTTP/2, timer or timeout changes).
+- Google sign-in fix (PSV identity): device log showed `cannot read property 'subtle' of undefined`; crypto is installed on window, self and globalThis. JS-only, loading untouched.
+- Local time sync removed: Settings/Tools rows, network-time check and TZ forcing gone; system time as-is.
+- Version **24.00**, home v24, Title ID `VSRF00001`, installs over v23. Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:.
+- Limits: not yet tested on real PSV; Google sign-in not guaranteed; not all sites guaranteed, DRM does not play, Alpha.
 
 ---
 

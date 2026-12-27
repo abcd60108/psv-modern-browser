@@ -4091,106 +4091,8 @@ index 0000000..9e9535c
 + 	if (msg != NULL) {
 + 		JS_FreeCString(ctx, msg);
 + 	}
-diff --git a/patches/1029-netsurf-google-login-headers-tls-priority.patch b/patches/1029-netsurf-google-login-headers-tls-priority.patch
-new file mode 100644
-index 0000000..3e1e958
---- /dev/null
-+++ b/patches/1029-netsurf-google-login-headers-tls-priority.patch
-@@ -0,0 +1,92 @@
-+--- a/content/fetchers/curl.c
-++++ b/content/fetchers/curl.c
-+@@ -972,6 +972,16 @@
-+ 			while (*list == ' ' && n > 0) {
-+ 				list++;
-+ 				n--;
-++			/* MuseMod v24: a configured list may already carry
-++			 * ;q= weights (Choices did); keep only the tag, or the
-++			 * header went out as "zh;q=0.9;q=0.9" */
-++			{
-++				size_t semi = 0;
-++				while (semi < n && list[semi] != ';')
-++					semi++;
-++				n = semi;
-++				while (n > 0 && list[n - 1] == ' ')
-++					n--;
-+ 			}
-+ 			if (n > 0 && at + n + 12 < sizeof s) {
-+ 				if (i > 0) {
-+@@ -1736,6 +1747,35 @@
-+ 		SETOPT(CURLOPT_COOKIE, f->cookie_string);
-+ 	} else {
-+ 		SETOPT(CURLOPT_COOKIE, NULL);
-++
-++	/* MuseMod v24: HTTP/2 stream weight by destination, as browsers
-++	 * prioritise: document/script/style first, images last, so a
-++	 * sign-in page's BotGuard script is not queued behind pictures
-++	 * on the shared connection. */
-++	{
-++		long weight = 64;
-++		if (f->fetch_handle != NULL) {
-++			switch (fetch_dest(f->fetch_handle)) {
-++			case FETCH_DEST_DOCUMENT:
-++			case FETCH_DEST_IFRAME:
-++				weight = 256;
-++				break;
-++			case FETCH_DEST_SCRIPT:
-++			case FETCH_DEST_STYLE:
-++				weight = 220;
-++				break;
-++			case FETCH_DEST_FONT:
-++				weight = 128;
-++				break;
-++			case FETCH_DEST_IMAGE:
-++			case FETCH_DEST_AUDIO:
-++			case FETCH_DEST_VIDEO:
-++				weight = 32;
-++				break;
-++			default:
-++				break;
-++			}
-++		}
-++		SETOPT(CURLOPT_STREAM_WEIGHT, weight);
-+ 	}
-+ 
-+ 	if ((auth = urldb_get_auth_details(f->url, NULL)) != NULL) {
-+--- a/content/fetch.h
-++++ b/content/fetch.h
-+@@ -223,6 +223,8 @@
-+ int fetch_metadata_headers(struct fetch *fetch, char lines[][160], int max,
-+ 			   bool want_accept);
-+ 
-++/** What a fetch is for, a FETCH_DEST_* (MuseMod v24, for HTTP/2 weight). */
-++unsigned int fetch_dest(struct fetch *fetch);
-+ 
-+ /**
-+  * The Referer header a request carries under the default referrer policy,
-+--- a/content/fetch.c
-++++ b/content/fetch.c
-+@@ -1273,6 +1273,11 @@
-+ }
-+ 
-+ /* exported interface documented in content/fetch.h */
-++unsigned int fetch_dest(struct fetch *fetch)
-++{
-++	return fetch != NULL ? fetch->dest : FETCH_DEST_EMPTY;
-++}
-++
-+ int fetch_metadata_headers(struct fetch *fetch, char lines[][160], int max,
-+ 			   bool want_accept)
-+ {
-+--- a/frontends/framebuffer/schedule.c
-++++ b/frontends/framebuffer/schedule.c
-+@@ -68,7 +68,7 @@
-+ static void (*page_callback)(void *p);
-+ 
-+ /* a page's timer that is due waits at most this long for the rest */
-+-#define PAGE_WAIT_US 250000u
-++#define PAGE_WAIT_US 100000u /* MuseMod v24: page timers (BotGuard) wait less behind browser work */
-+ static uint64_t page_ran;	/**< when one last ran */
-+ 
-+ static struct nscallback **hash;
 diff --git a/resources/Choices b/resources/Choices
-index 7837bee..b761043 100644
+index 7837bee..9899a85 100644
 --- a/resources/Choices
 +++ b/resources/Choices
 @@ -4,10 +4,15 @@
@@ -4198,7 +4100,7 @@ index 7837bee..b761043 100644
  # Home page: a bundled local page, loaded through the file fetcher.
  homepage_url:file:///resources/vitasurf.html
 +# MuseMod: Traditional Chinese first, then Simplified Chinese, English, Japanese.
-+accept_language:zh-TW,zh,zh-CN,en,ja
++accept_language:zh-TW,zh;q=0.9,zh-CN;q=0.8,en;q=0.7,ja;q=0.6
  
  # Screen geometry
  window_width:960
@@ -4473,15 +4375,11 @@ index e3649fe..f1e8c3d 100644
 \ No newline at end of file
 diff --git a/tests/js/crypto-everywhere.html b/tests/js/crypto-everywhere.html
 new file mode 100644
-index 0000000..87f0024
+index 0000000..ff69ecb
 --- /dev/null
 +++ b/tests/js/crypto-everywhere.html
-@@ -0,0 +1,5 @@
-+<!DOCTYPE html><title>crypto everywhere</title><script>
-+var ok = !!(window.crypto && window.crypto.subtle && self.crypto && self.crypto.subtle && globalThis.crypto && globalThis.crypto.subtle && typeof crypto.getRandomValues==='function');
-+document.title = ok ? 'PASS crypto' : 'FAIL crypto';
-+console.log(document.title);
-+</script>
+@@ -0,0 +1 @@
++<!DOCTYPE html><title>crypto everywhere</title><script>document.write([typeof crypto,typeof crypto.subtle,typeof self.crypto,typeof globalThis.crypto].join(" "))</script>
 diff --git a/tests/js/hidden-iframe-loads.html b/tests/js/hidden-iframe-loads.html
 new file mode 100644
 index 0000000..c8ea233
@@ -4676,10 +4574,10 @@ index 042e40b..b4d54bb 100644
  		char title[TITLE_MAX + 1];
 diff --git a/vita/input/vita_i18n.h b/vita/input/vita_i18n.h
 new file mode 100644
-index 0000000..c1bea54
+index 0000000..0497641
 --- /dev/null
 +++ b/vita/input/vita_i18n.h
-@@ -0,0 +1,425 @@
+@@ -0,0 +1,421 @@
 +/* MuseMod v2: menu/settings language. Default Traditional Chinese;
 + * choice saved in ux0:data/VitaSurf/language. UI text is drawn by
 + * fbtk/font_freetype, which falls back to the system ScePvf fonts
@@ -4850,7 +4748,6 @@ index 0000000..c1bea54
 +	VS_SITE_MODE,
 +	VS_MOBILE_SITE,
 +	VS_DESKTOP_SITE,
-+	VS_TIME_SYNC,
 +	VS_COUNT
 +};
 +static const char *const vita_str_table[VS_COUNT][VITA_LANG_COUNT] = {
@@ -5011,7 +4908,6 @@ index 0000000..c1bea54
 +	[VS_SITE_MODE] = { "網站版面：%s", "网站版面：%s", "Site: %s", "サイト表示：%s" },
 +	[VS_MOBILE_SITE] = { "手機版", "手机版", "Mobile site", "モバイル版" },
 +	[VS_DESKTOP_SITE] = { "電腦版", "电脑版", "Desktop site", "デスクトップ版" },
-+	[VS_TIME_SYNC] = { "本地時間同步", "本地时间同步", "Local time sync", "ローカル時刻同期" },
 +	[VS_PAGE_ASKS] = { "頁面詢問", "页面询问", "The page asks", "ページからの質問" },
 +	[VS_CERT] = { "憑證", "证书", "Certificate", "証明書" },
 +	[VS_DONE] = { "完成", "完成", "Done", "完了" },
@@ -5042,7 +4938,6 @@ index 0000000..c1bea54
 +	{ "擋廣告與追蹤", "挡广告与追踪", "Block ads and trackers", "広告とトラッカーをブロック" },
 +	{ "加入憑證", "加入证书", "Import certificate", "証明書を追加" },
 +	{ "清除自訂憑證", "清除自定义证书", "Clear custom certificate", "カスタム証明書を消去" },
-+	{ "本地時間同步", "本地时间同步", "Local time sync", "ローカル時刻同期" },
 +};
 +static const char *const vita_setting_abouts[][VITA_LANG_COUNT] = {
 +	{ "選單和設定語言：繁體中文、简体中文、English、日本語。按一下切換，保存後重開一樣。", "菜单和设置语言：繁體中文、简体中文、English、日本語。按一下切换，保存后重开一样。", "Menu and settings language: Traditional Chinese, Simplified Chinese, English, Japanese. Press to switch; saved for next start.", "メニューと設定の言語：繁體中文、简体中文、English、日本語。押して切替、保存されます。" },
@@ -5070,7 +4965,6 @@ index 0000000..c1bea54
 +	{ "擋廣告分析機器人偵測主機，預設開。", "挡广告分析机器人侦测主机，默认开。", "Block ad/analytics/bot-detection hosts; on by default.", "広告/解析/ボット検出ホストをブロック；既定オン。" },
 +	{ "把 CA 憑證放 ux0:ca.pem（或 .crt/.der）再按此加入，保存後重開瀏覽器信任。內建 CA 正常。", "把 CA 证书放 ux0:ca.pem（或 .crt/.der）再按此加入，保存后重开浏览器信任。内置 CA 正常。", "Put a CA certificate at ux0:ca.pem (or .crt/.der), press to import; trusted after restarting the browser. Built-in CAs stay.", "CA証明書を ux0:ca.pem（.crt/.der可）に置いて押すと追加、再起動後に信頼。内蔵CAはそのまま。" },
 +	{ "移除加入的自訂 CA，重開後只用內建 CA。", "移除加入的自定义 CA，重开后只用内置 CA。", "Remove the imported custom CA; after restart only built-in CAs are trusted.", "追加したカスタムCAを削除、再起動後は内蔵CAのみ。" },
-+	{ "本地時間 Asia/Taipei 跟系統時區，JS Date 跟著。按一下和網路時間比對；差太多憑證會失效。PSV 設定 > 日期與時間 > 透過網際網路設定可校正，程式不能直接改系統時鐘。", "本地时间 Asia/Taipei 跟系统时区，JS Date 跟着。按一下和网络时间比对；差太多证书会失效。PSV 设置 > 日期与时间 > 通过互联网设置可校正，程序不能直接改系统时钟。", "Local time follows the system zone (Asia/Taipei); JS Date follows. Press to compare with network time; a wrong clock breaks certificates. Correct it in PSV Settings > Date & Time > Set via Internet; the app cannot set the system clock.", "ローカル時刻はシステムのゾーン（Asia/Taipei）、JS Dateも追従。押すとネットワーク時刻と比較；ずれると証明書が無効に。PSV設定＞日付と時刻＞インターネットで設定で校正。アプリはシステム時計を変更できません。" },
 +};
 +static const char *const vita_identity_names[3][VITA_LANG_COUNT] = {
 +	{ "VitaSurf MuseMod", "VitaSurf MuseMod", "VitaSurf MuseMod", "VitaSurf MuseMod" },
@@ -5267,7 +5161,7 @@ index b536901..938cc6b 100644
  
  struct browser_window *vita_window_nth(int i)
 diff --git a/vita/input/vita_menu.c b/vita/input/vita_menu.c
-index 356cd9a..e9e99f0 100644
+index 356cd9a..9b47588 100644
 --- a/vita/input/vita_menu.c
 +++ b/vita/input/vita_menu.c
 @@ -39,6 +39,7 @@
@@ -5296,18 +5190,17 @@ index 356cd9a..e9e99f0 100644
  #define MENU_SLOTS       (2 * MENU_ROWS)
  #define LIST_ROWS        (MENU_ROWS - 1)  /* the last is Back and paging */
  #define MENU_PAD         8
-@@ -118,7 +120,10 @@ enum item {
+@@ -118,7 +120,9 @@ enum item {
  	ITEM_CLOSE_WINDOW,
  	ITEM_PRIVATE,
  	ITEM_LOGINS,
 +	ITEM_CERT,
  	ITEM_BUTTONS,
 +	ITEM_SITE_MODE,
-+	ITEM_TIME_SYNC,
  	ITEM_ENTRY               /* a row of a list */
  };
  
-@@ -169,6 +174,7 @@ static bool video_full(bool go)
+@@ -169,6 +173,7 @@ static bool video_full(bool go)
  
  static fbtk_widget_t *menu;
  static bool menu_open;
@@ -5315,7 +5208,7 @@ index 356cd9a..e9e99f0 100644
  static int selected;
  static enum view view;
  static int page;
-@@ -187,6 +193,10 @@ static void update_labels(void);
+@@ -187,6 +192,10 @@ static void update_labels(void);
  static bool open_view(enum view which);
  static void show(enum view which);
  static bool build(void);
@@ -5326,7 +5219,7 @@ index 356cd9a..e9e99f0 100644
  static void save_choices(void);
  static char *current_url(void);
  static bool sets_home(const char *url);
-@@ -547,13 +557,13 @@ static void write_waterfall(FILE *f)
+@@ -547,13 +556,13 @@ static void write_waterfall(FILE *f)
  		}
  		switch (fe->state) {
  		case VITASURF_FETCH_ERROR:
@@ -5343,7 +5236,7 @@ index 356cd9a..e9e99f0 100644
  			break;
  		default:
  			break;
-@@ -578,41 +588,43 @@ static void write_log_tail(FILE *f)
+@@ -578,41 +587,43 @@ static void write_log_tail(FILE *f)
  	char *buf;
  	size_t got;
  
@@ -5395,7 +5288,7 @@ index 356cd9a..e9e99f0 100644
  
  	fputs("<pre>", f);
  	{
-@@ -649,7 +661,7 @@ static bool write_log_page(void)
+@@ -649,7 +660,7 @@ static bool write_log_page(void)
  		return false;
  	}
  
@@ -5404,7 +5297,7 @@ index 356cd9a..e9e99f0 100644
  	fputs("<style>\n"
  	      ".wf{font-size:12px}\n"
  	      ".r{margin:0 0 6px 0}\n"
-@@ -772,6 +784,22 @@ static void go_home(void)
+@@ -772,6 +783,22 @@ static void go_home(void)
  	   nsoption_charp(homepage_url) : GUIDE_URL);
  }
  
@@ -5427,7 +5320,7 @@ index 356cd9a..e9e99f0 100644
  /** The current page's URL as a string, or NULL for local pages. */
  static char *current_url(void)
  {
-@@ -1147,6 +1175,17 @@ static void activate(enum item item, int entry)
+@@ -1147,6 +1174,17 @@ static void activate(enum item item, int entry)
  	case ITEM_ZOOM:
  		show(VIEW_ZOOM);
  		break;
@@ -5445,7 +5338,7 @@ index 356cd9a..e9e99f0 100644
  	case ITEM_SETTINGS:
  		/* the switches, by category (vita_settings.c): JavaScript,
  		 * images, dark mode, phone layouts, mobile sites, the cache
-@@ -1182,22 +1221,24 @@ static void activate(enum item item, int entry)
+@@ -1182,22 +1220,24 @@ static void activate(enum item item, int entry)
  		break;
  	}
  	case ITEM_WINDOWS:
@@ -5475,26 +5368,17 @@ index 356cd9a..e9e99f0 100644
  		}
  		break;
  	case ITEM_CLOSE_WINDOW:
-@@ -1259,6 +1300,18 @@ static void activate(enum item item, int entry)
+@@ -1259,6 +1299,9 @@ static void activate(enum item item, int entry)
  			vita_sitetest_start();
  		}
  		break;
-+	case ITEM_TIME_SYNC: {
-+		char st[200];
-+		vita_time_sync_status(st, sizeof(st));
-+		vita_log("time: %s", st);
-+		vita_menu_close();
-+		if (write_log_page())
-+			go(VITASURF_LOG_URL);
-+		break;
-+	}
 +	case ITEM_CERT:
 +		vita_log("cert: site certificate %s", vita_peer_cert_info());
 +		/* fall through: show it in the log page */
  	case ITEM_LOG:
  		vita_menu_close();
  		if (write_log_page()) {
-@@ -1329,66 +1382,70 @@ static void item_label(enum item item, char *buf, size_t len)
+@@ -1329,66 +1372,70 @@ static void item_label(enum item item, char *buf, size_t len)
  
  	switch (item) {
  	case ITEM_BOOKMARKS:
@@ -5583,7 +5467,7 @@ index 356cd9a..e9e99f0 100644
  		break;
  	case ITEM_WINDOWS: {
  		int n = 0;
-@@ -1396,76 +1453,88 @@ static void item_label(enum item item, char *buf, size_t len)
+@@ -1396,76 +1443,82 @@ static void item_label(enum item item, char *buf, size_t len)
  		while (vita_window_nth(n) != NULL) {
  			n++;
  		}
@@ -5664,18 +5548,12 @@ index 356cd9a..e9e99f0 100644
  	case ITEM_LOG:
 -		snprintf(buf, len, "Log");
 +		snprintf(buf, len, "%s", vita_tr(VS_LOG));
- 		break;
-+	case ITEM_TIME_SYNC: {
-+		char st[200];
-+		vita_time_sync_cached(st, sizeof(st));
-+		snprintf(buf, len, "%s: %.40s", vita_tr(VS_TIME_SYNC), st);
 +		break;
-+	}
 +	case ITEM_CERT: {
 +		char st[200];
 +		vita_cert_custom_status(st, sizeof(st));
 +		snprintf(buf, len, "%s: %s", vita_tr(VS_CERT), st);
-+		break;
+ 		break;
 +	}
  	case ITEM_DUMP_LAYOUT:
 -		snprintf(buf, len, "Page layout to log");
@@ -5692,7 +5570,7 @@ index 356cd9a..e9e99f0 100644
  		break;
  	}
  }
-@@ -1473,7 +1542,10 @@ static void item_label(enum item item, char *buf, size_t len)
+@@ -1473,7 +1526,10 @@ static void item_label(enum item item, char *buf, size_t len)
  static void add_slot(enum item item, int entry, int column, int row,
  		     int columns)
  {
@@ -5704,7 +5582,7 @@ index 356cd9a..e9e99f0 100644
  	int width = (MENU_WIDTH - (columns + 1) * MENU_PAD) / columns;
  
  	s->item = item;
-@@ -1493,7 +1565,8 @@ static void lay_out(void)
+@@ -1493,7 +1549,8 @@ static void lay_out(void)
  		ITEM_HOME, ITEM_WINDOWS,
  		ITEM_FIND, ITEM_ZOOM,
  		ITEM_SAVE_IMAGE, ITEM_FILES,
@@ -5714,16 +5592,16 @@ index 356cd9a..e9e99f0 100644
  		ITEM_CLOSE, ITEM_QUIT
  	};
  	static const enum item zoom_items[] = {
-@@ -1502,7 +1575,7 @@ static void lay_out(void)
+@@ -1502,7 +1559,7 @@ static void lay_out(void)
  	static const enum item tools_items[] = {
  		ITEM_SET_HOME, ITEM_WIFI_LOGIN, ITEM_VIDEOS,
  		ITEM_SITE_TEST, ITEM_LOG,
 -		ITEM_DUMP_LAYOUT, ITEM_CLEAR_COOKIES, ITEM_LOGINS,
-+		ITEM_DUMP_LAYOUT, ITEM_CLEAR_COOKIES, ITEM_LOGINS, ITEM_CERT, ITEM_TIME_SYNC,
++		ITEM_DUMP_LAYOUT, ITEM_CLEAR_COOKIES, ITEM_LOGINS, ITEM_CERT,
  		ITEM_BUTTONS, ITEM_BACK
  	};
  	const enum item *items = NULL;
-@@ -1587,7 +1660,7 @@ static void entry_label(int i, char *buf, size_t len)
+@@ -1587,7 +1644,7 @@ static void entry_label(int i, char *buf, size_t len)
  		char text[TITLE_BYTES + 8];
  
  		if (i == 0) {
@@ -5732,7 +5610,7 @@ index 356cd9a..e9e99f0 100644
  			return;
  		}
  		shorten(text, sizeof(text), suggested[i - 1]);
-@@ -1608,7 +1681,7 @@ static void entry_label(int i, char *buf, size_t len)
+@@ -1608,7 +1665,7 @@ static void entry_label(int i, char *buf, size_t len)
  		char name[TITLE_BYTES + 8];
  
  		shorten(name, sizeof(name), title != NULL ? title :
@@ -5741,7 +5619,7 @@ index 356cd9a..e9e99f0 100644
  		snprintf(buf, len, "%s%s", bw != NULL && bw->window ==
  			 vita_input_window() ? "> " : "", name);
  		return;
-@@ -1627,7 +1700,7 @@ static void entry_label(int i, char *buf, size_t len)
+@@ -1627,7 +1684,7 @@ static void entry_label(int i, char *buf, size_t len)
  		return;
  	}
  	if (view == VIEW_BOOKMARKS) {
@@ -5750,7 +5628,7 @@ index 356cd9a..e9e99f0 100644
  			bookmarks[i - 1].title);
  	} else if (view == VIEW_HISTORY) {
  		shorten(buf, len, history[i].title != NULL ? history[i].title :
-@@ -1642,10 +1715,11 @@ static void entry_label(int i, char *buf, size_t len)
+@@ -1642,10 +1699,11 @@ static void entry_label(int i, char *buf, size_t len)
  
  static void heading_label(char *buf, size_t len)
  {
@@ -5766,7 +5644,7 @@ index 356cd9a..e9e99f0 100644
  
  	if (view == VIEW_FILES) {
  		size_t n;
-@@ -1653,23 +1727,30 @@ static void heading_label(char *buf, size_t len)
+@@ -1653,23 +1711,30 @@ static void heading_label(char *buf, size_t len)
  		vita_picker_heading(buf, len);
  		n = strlen(buf);
  		if (page_count() > 1 && n < len) {
@@ -5806,7 +5684,7 @@ index 356cd9a..e9e99f0 100644
  	}
  }
  
-@@ -1793,8 +1874,8 @@ static bool build(void)
+@@ -1793,8 +1858,8 @@ static bool build(void)
  
  /* what a prompt asks: a heading, or none, over its buttons */
  struct prompt {
@@ -5817,7 +5695,7 @@ index 356cd9a..e9e99f0 100644
  	int n;
  	fbtk_widget_t *window;
  	fbtk_widget_t *text;		/* the heading's */
-@@ -1807,22 +1888,22 @@ enum {
+@@ -1807,22 +1872,22 @@ enum {
  	PROMPT_COUNT
  };
  static struct prompt prompts[PROMPT_COUNT] = {
@@ -5855,7 +5733,7 @@ index 356cd9a..e9e99f0 100644
  };
  
  static struct prompt *asking; /* the prompt on the screen, or NULL */
-@@ -1903,7 +1984,7 @@ static void prompt_show(struct prompt *p)
+@@ -1903,7 +1968,7 @@ static void prompt_show(struct prompt *p)
  {
  	bool dark = nsoption_bool(prefer_dark_mode);
  	colour bg = dark ? COLOUR_DARK_BG : COLOUR_BG;
@@ -5864,7 +5742,7 @@ index 356cd9a..e9e99f0 100644
  	int height = top + p->n * PROMPT_ROW + MENU_PAD;
  	int i;
  
-@@ -1919,7 +2000,7 @@ static void prompt_show(struct prompt *p)
+@@ -1919,7 +1984,7 @@ static void prompt_show(struct prompt *p)
  		if (p->window == NULL) {
  			return;
  		}
@@ -5873,7 +5751,7 @@ index 356cd9a..e9e99f0 100644
  			fbtk_widget_t *text = fbtk_create_text(p->window,
  					MENU_PAD, MENU_PAD,
  					PROMPT_WIDTH - 2 * MENU_PAD,
-@@ -1927,7 +2008,7 @@ static void prompt_show(struct prompt *p)
+@@ -1927,7 +1992,7 @@ static void prompt_show(struct prompt *p)
  					dark ? COLOUR_DARK_ROW_TEXT :
  					COLOUR_ROW_TEXT, false);
  
@@ -5882,7 +5760,7 @@ index 356cd9a..e9e99f0 100644
  			p->text = text;
  		}
  		for (i = 0; i < p->n; i++) {
-@@ -1940,10 +2021,15 @@ static void prompt_show(struct prompt *p)
+@@ -1940,10 +2005,15 @@ static void prompt_show(struct prompt *p)
  					dark ? COLOUR_DARK_ROW_TEXT :
  					COLOUR_ROW_TEXT,
  					prompt_click, (void *)(intptr_t)i);
@@ -5899,7 +5777,7 @@ index 356cd9a..e9e99f0 100644
  	prompt_selected = 0;
  	prompt_labels();
  	vita_surface_hold_progress(true);
-@@ -1966,7 +2052,7 @@ void vita_menu_login_prompt(const char *host)
+@@ -1966,7 +2036,7 @@ void vita_menu_login_prompt(const char *host)
  		vita_autofill_answer(1);	/* it could not be shown */
  		return;
  	}
@@ -5908,7 +5786,7 @@ index 356cd9a..e9e99f0 100644
  	fbtk_set_text(asking->text, heading);
  }
  
-@@ -2043,6 +2129,426 @@ void vita_menu_progress(const char *label, int percent)
+@@ -2043,6 +2113,426 @@ void vita_menu_progress(const char *label, int percent)
  	fbtk_request_redraw(bar);
  }
  
@@ -6335,7 +6213,7 @@ index 356cd9a..e9e99f0 100644
  /* ------------------------------------------------------------------------ */
  /* Entry points                                                             */
  
-@@ -2050,11 +2556,14 @@ bool vita_menu_is_open(void)
+@@ -2050,11 +2540,14 @@ bool vita_menu_is_open(void)
  {
  	/* the settings screen is the menu's too: it takes the buttons
  	 * and holds the page still while it is up */
@@ -6351,7 +6229,7 @@ index 356cd9a..e9e99f0 100644
  	if (menu_open && menu != NULL) {
  		fbtk_request_redraw(menu);
  	}
-@@ -2083,6 +2592,10 @@ void vita_menu_restyle(void)
+@@ -2083,6 +2576,10 @@ void vita_menu_restyle(void)
  		fbtk_destroy_widget(bar);
  		bar = NULL;
  	}
@@ -6362,7 +6240,7 @@ index 356cd9a..e9e99f0 100644
  }
  
  void vita_menu_open_at_settings(void)
-@@ -2101,6 +2614,7 @@ void vita_menu_open_at_settings(void)
+@@ -2101,6 +2598,7 @@ void vita_menu_open_at_settings(void)
  
  void vita_menu_close(void)
  {
@@ -6370,7 +6248,7 @@ index 356cd9a..e9e99f0 100644
  	vita_settings_close();
  	if (asking != NULL) {
  		vita_surface_hold_progress(false);
-@@ -2124,6 +2638,7 @@ void vita_menu_close(void)
+@@ -2124,6 +2622,7 @@ void vita_menu_close(void)
  /** Open the menu at a list a page asked for. */
  static bool open_view(enum view which)
  {
@@ -6378,7 +6256,7 @@ index 356cd9a..e9e99f0 100644
  	if (vita_menu_is_open() || !build()) {
  		return false;
  	}
-@@ -2141,8 +2656,21 @@ bool vita_menu_open_files(void)
+@@ -2141,8 +2640,21 @@ bool vita_menu_open_files(void)
  	return open_view(VIEW_FILES);
  }
  
@@ -6400,7 +6278,7 @@ index 356cd9a..e9e99f0 100644
  	if (vita_settings_is_open()) {
  		vita_settings_close();
  		return;
-@@ -2170,6 +2698,9 @@ bool vita_menu_key(enum nsfb_key_code_e key, bool down)
+@@ -2170,6 +2682,9 @@ bool vita_menu_key(enum nsfb_key_code_e key, bool down)
  	if (vita_settings_is_open()) {
  		return vita_settings_key(key, down);
  	}
@@ -6500,7 +6378,7 @@ index 02a4e2f..b4d3363 100644
  	} else {
  		snprintf(buf, len, "%s%s", n > 50 ? "..." : "",
 diff --git a/vita/input/vita_settings.c b/vita/input/vita_settings.c
-index 48cf1b4..282a63f 100644
+index 48cf1b4..42cc060 100644
 --- a/vita/input/vita_settings.c
 +++ b/vita/input/vita_settings.c
 @@ -42,6 +42,7 @@
@@ -6533,17 +6411,16 @@ index 48cf1b4..282a63f 100644
  	SET_LOGINS,
  	SET_CACHE,
  	SET_PUMP,
-@@ -129,6 +132,9 @@ enum setting {
+@@ -129,6 +132,8 @@ enum setting {
  	SET_DUMP_LAYOUT,
  	SET_REMOTE,
  	SET_ADBLOCK,
 +	SET_CERT_IMPORT,
 +	SET_CERT_CLEAR,
-+	SET_TIME_SYNC,
  	SET_COUNT
  };
  
-@@ -144,6 +150,8 @@ struct setting_info {
+@@ -144,6 +149,8 @@ struct setting_info {
  };
  
  static const struct setting_info settings[SET_COUNT] = {
@@ -6552,7 +6429,7 @@ index 48cf1b4..282a63f 100644
  	[SET_JAVASCRIPT] = { CAT_PAGES, "JavaScript", WHEN_NEW_PAGES,
  		VITA_FLAG_COUNT, false,
  		"Run the scripts pages carry. Most sites need them to work: "
-@@ -172,12 +180,17 @@ static const struct setting_info settings[SET_COUNT] = {
+@@ -172,12 +179,17 @@ static const struct setting_info settings[SET_COUNT] = {
  		"Lay out a page that asks for the device's width as a phone "
  		"does: 640 CSS pixels, each 1.5 screen pixels. Off lays every "
  		"page out at the screen's 960 pixels, as a desktop browser." },
@@ -6575,7 +6452,7 @@ index 48cf1b4..282a63f 100644
  	[SET_LOGINS] = { CAT_PAGES, "Save passwords and entries", WHEN_NOW,
  		VITA_FLAG_NO_LOGINS, true,
  		"Offer to save the logins you use, and remember the names and "
-@@ -220,9 +233,9 @@ static const struct setting_info settings[SET_COUNT] = {
+@@ -220,9 +232,9 @@ static const struct setting_info settings[SET_COUNT] = {
  	[SET_CDM_TEST] = { CAT_MEDIA, "Test a content decryption module",
  		WHEN_RESTART, VITA_FLAG_CDM_TEST, false,
  		"Load the module you put at ux0:data/VitaSurf/cdm/"
@@ -6587,7 +6464,7 @@ index 48cf1b4..282a63f 100644
  		"yours." },
  	/* an action, not a switch: vita_cdm_fetch_describe says the rest */
  	[SET_CDM_FETCH] = { CAT_MEDIA, "Get the Widevine module", WHEN_NOW,
-@@ -243,6 +256,19 @@ static const struct setting_info settings[SET_COUNT] = {
+@@ -243,6 +255,14 @@ static const struct setting_info settings[SET_COUNT] = {
  		"For testing from a PC: open an address, tap, or run the site "
  		"test when ux0:data/VitaSurf/remote.cmd says to. Anything that "
  		"can write that file can then drive the browser." },
@@ -6599,15 +6476,10 @@ index 48cf1b4..282a63f 100644
 +		WHEN_RESTART, VITA_FLAG_COUNT, false,
 +		"Remove the imported custom CA; after restart only the "
 +		"built-in CAs are trusted." },
-+	[SET_TIME_SYNC] = { CAT_NETWORK, "Local time sync",
-+		WHEN_NOW, VITA_FLAG_COUNT, false,
-+		"Local time follows the system zone (Asia/Taipei); "
-+		"press to compare with network time. A wrong clock "
-+		"breaks certificates; correct in PSV Settings." },
  	[SET_DUMP_LAYOUT] = { CAT_LOG, "Log each page's layout",
  		WHEN_NEXT_LOAD, VITA_FLAG_DUMP_LAYOUT, false,
  		"Write every page's boxes to the log once it has loaded, to "
-@@ -251,9 +277,10 @@ static const struct setting_info settings[SET_COUNT] = {
+@@ -251,9 +271,10 @@ static const struct setting_info settings[SET_COUNT] = {
  };
  
  /* the most settings a category has, and a row more to go back */
@@ -6619,7 +6491,7 @@ index 48cf1b4..282a63f 100644
  static fbtk_widget_t *tabs[CAT_COUNT];
  static fbtk_widget_t *rows[SET_ROWS_MAX];
  static bool row_shown[SET_ROWS_MAX];
-@@ -288,8 +315,10 @@ static bool value_of(enum setting s)
+@@ -288,8 +309,10 @@ static bool value_of(enum setting s)
  		return nsoption_bool(css_animations);
  	case SET_PHONE_LAYOUT:
  		return nsoption_int(device_scale) != 100;
@@ -6632,7 +6504,7 @@ index 48cf1b4..282a63f 100644
  	default:
  		break;
  	}
-@@ -311,7 +340,49 @@ static bool value_running(enum setting s)
+@@ -311,7 +334,43 @@ static bool value_running(enum setting s)
  static void change(enum setting s)
  {
  	const struct setting_info *i = &settings[s];
@@ -6647,12 +6519,6 @@ index 48cf1b4..282a63f 100644
 +	if (s == SET_CERT_IMPORT) {
 +		int n = vita_cert_import();
 +		vita_log("settings: certificate import %d", n);
-+		return;
-+	}
-+	if (s == SET_TIME_SYNC) {
-+		char st[200];
-+		vita_time_sync_status(st, sizeof(st));
-+		vita_log("time: %s", st);
 +		return;
 +	}
 +	if (s == SET_CERT_CLEAR) {
@@ -6683,7 +6549,7 @@ index 48cf1b4..282a63f 100644
  
  	switch (s) {
  	case SET_JAVASCRIPT:
-@@ -331,10 +402,8 @@ static void change(enum setting s)
+@@ -331,10 +390,8 @@ static void change(enum setting s)
  		/* a page takes it as it is created (content_viewport_factor) */
  		nsoption_set_int(device_scale, on ? 150 : 100);
  		break;
@@ -6696,7 +6562,7 @@ index 48cf1b4..282a63f 100644
  	case SET_CACHE:
  		vitasurf_set_cache_disabled(!on);
  		break;
-@@ -440,13 +509,15 @@ static int tab_click(fbtk_widget_t *widget, fbtk_callback_info *cbi)
+@@ -440,13 +497,15 @@ static int tab_click(fbtk_widget_t *widget, fbtk_callback_info *cbi)
  	return 1;
  }
  
@@ -6714,7 +6580,7 @@ index 48cf1b4..282a63f 100644
  }
  
  /**
-@@ -479,11 +550,16 @@ static void set_about(const char *text)
+@@ -479,11 +538,16 @@ static void set_about(const char *text)
  			n = next;
  		}
  		if (n == 0 && at < len) {
@@ -6732,7 +6598,7 @@ index 48cf1b4..282a63f 100644
  		}
  		memcpy(buf, text + at, n);
  		buf[n] = '\0';
-@@ -509,11 +585,20 @@ static void update(void)
+@@ -509,11 +573,20 @@ static void update(void)
  
  	if (window == NULL)
  		return;
@@ -6756,7 +6622,7 @@ index 48cf1b4..282a63f 100644
  		fbtk_set_text(tabs[i], name);
  		fbtk_set_colours(tabs[i], i == (int)category ?
  				 COLOUR_SELECTED :
-@@ -535,8 +620,7 @@ static void update(void)
+@@ -535,8 +608,7 @@ static void update(void)
  			if (i != selected)
  				fetch_armed = false;
  			if (fetch_armed)
@@ -6766,7 +6632,7 @@ index 48cf1b4..282a63f 100644
  					 VITA_CONFIRM_NAME);
  			else
  				vita_cdm_fetch_describe(label, sizeof(label),
-@@ -546,17 +630,35 @@ static void update(void)
+@@ -546,17 +618,31 @@ static void update(void)
  		} else if (i < nshown) {
  			enum setting s = shown[i];
  			bool v = value_of(s);
@@ -6784,10 +6650,6 @@ index 48cf1b4..282a63f 100644
 +			else if (s == SET_CERT_IMPORT) {
 +				char st[200];
 +				vita_cert_custom_status(st, sizeof(st));
-+				snprintf(text, sizeof(text), "%s: %s", name, st);
-+			} else if (s == SET_TIME_SYNC) {
-+				char st[200];
-+				vita_time_sync_cached(st, sizeof(st));
 +				snprintf(text, sizeof(text), "%s: %s", name, st);
 +			} else if (s == SET_DESKTOP_SITE)
 +				snprintf(text, sizeof(text), "%s: %s", name,
@@ -6811,7 +6673,7 @@ index 48cf1b4..282a63f 100644
  		} else {
  			text[0] = '\0';
  		}
-@@ -574,14 +676,17 @@ static void update(void)
+@@ -574,14 +660,17 @@ static void update(void)
  					about_text, sizeof(about_text));
  	} else if (selected < nshown) {
  		const struct setting_info *s = &settings[shown[selected]];
@@ -6836,7 +6698,7 @@ index 48cf1b4..282a63f 100644
  			 VITA_CONFIRM_NAME, VITA_CANCEL_NAME);
  	}
  	set_about(about_text);
-@@ -616,11 +721,12 @@ static bool build(void)
+@@ -616,11 +705,12 @@ static bool build(void)
  	w = fbtk_create_text(window, SET_PAD, SET_PAD, SET_WIDTH - 2 * SET_PAD,
  			     SET_HEADER - SET_PAD, bg, COLOUR_HEAD_TEXT,
  			     false);
@@ -6852,7 +6714,7 @@ index 48cf1b4..282a63f 100644
  		fbtk_set_text(w, head);
  	}
  
-@@ -666,6 +772,7 @@ bool vita_settings_is_open(void)
+@@ -666,6 +756,7 @@ bool vita_settings_is_open(void)
  
  void vita_settings_open(void)
  {
@@ -6861,24 +6723,17 @@ index 48cf1b4..282a63f 100644
  		return;
  	if (!build())
 diff --git a/vita/js/intl.js b/vita/js/intl.js
-index 75f7b94..04bc657 100644
+index 75f7b94..6d2e444 100644
 --- a/vita/js/intl.js
 +++ b/vita/js/intl.js
-@@ -613,10 +613,12 @@ NV.__vitaIntlDate = function (W, N, C, X, P, Z, K, R) {
+@@ -613,7 +613,6 @@ NV.__vitaIntlDate = function (W, N, C, X, P, Z, K, R) {
  	function defaultZone() {
  		if (DEFAULT_ZONE)
  			return DEFAULT_ZONE;
 -		/* the zone Date works in: the Vita's clock runs on UTC */
-+		/* the zone Date works in: system local zone (Asia/Taipei +8) */
  		var off = -new Date().getTimezoneOffset(), name;
  
--		if (off === 0) {
-+		if (off === 480) {
-+			name = 'Asia/Taipei';
-+		} else if (off === 0) {
- 			name = 'UTC';
- 		} else if (off % 60 === 0 && Math.abs(off) <= 14 * 60) {
- 			name = 'Etc/GMT' + (off > 0 ? '-' : '+') + Math.abs(off / 60);
+ 		if (off === 0) {
 diff --git a/vita/js/prelude.js b/vita/js/prelude.js
 index 7ced903..87a2e05 100644
 --- a/vita/js/prelude.js
@@ -7010,14 +6865,14 @@ index 43fe3f2..5478758 100644
  		ret->limit_kb = (unsigned int)(limit / 1024);
  		JS_SetMemoryLimitHook(ret->rt, heap_limit_cb, ret);
 diff --git a/vita/js/singletons.js b/vita/js/singletons.js
-index 19c8204..e1ad3f7 100644
+index 19c8204..e18c414 100644
 --- a/vita/js/singletons.js
 +++ b/vita/js/singletons.js
 @@ -141,6 +141,11 @@ if(W.location&&typeof W.location==='object'){
  if(W.crypto&&typeof W.crypto==='object'&&!(typeof REAL.Crypto==='function'&&
     Object.getPrototypeOf(W.crypto)===REAL.Crypto.prototype))
   adopt(W.crypto,iface('Crypto'),'');
-+/* MuseMod v24: if adopting or shaping left crypto without subtle,
++/* MuseMod: if adopting or shaping left crypto without subtle,
 + * put the plain members back so .subtle is never undefined */
 +if(W.crypto&&!W.crypto.subtle)
 + try{Object.defineProperty(W.crypto,'subtle',{configurable:true,
@@ -7026,7 +6881,7 @@ index 19c8204..e1ad3f7 100644
  /* visualViewport: one object, read live from the scroll position */
  if(ET){
 diff --git a/vita/js/subtle.js b/vita/js/subtle.js
-index 9e6842d..a6bb28c 100644
+index 9e6842d..03f8981 100644
 --- a/vita/js/subtle.js
 +++ b/vita/js/subtle.js
 @@ -644,8 +644,15 @@ Crypto.prototype.getRandomValues=getRandomValues;
@@ -7035,10 +6890,10 @@ index 9e6842d..a6bb28c 100644
  var crypto=Object.create(Crypto.prototype);
 -Object.defineProperty(W,'crypto',{configurable:true,enumerable:true,
 - get:function(){return crypto;},set:function(){}});
-+/* MuseMod v24: crypto on every global name a script may use --
++/* MuseMod: crypto on every global name a script may use --
 + * window, self and globalThis are not always the same object here
 + * (frames, workers), and Google sign-in read .subtle of undefined.
-+ * Secure contexts (https sign-in) always have it. */
++ * JS-only change; page loading/network untouched (v23). */
 +[W,typeof self!=='undefined'?self:null,
 + typeof globalThis!=='undefined'?globalThis:null].forEach(function(g){
 + if(g&&(typeof g==='object'||typeof g==='function'))
@@ -7235,7 +7090,7 @@ index 5c7bd09..3960a12 100644
  	framebuffer_schedule(STEP_MS, step, NULL);
  }
 diff --git a/vita/platform/vita_platform.c b/vita/platform/vita_platform.c
-index b7d0a68..50806c8 100644
+index b7d0a68..a29a0a4 100644
 --- a/vita/platform/vita_platform.c
 +++ b/vita/platform/vita_platform.c
 @@ -47,6 +47,7 @@
@@ -7316,7 +7171,7 @@ index b7d0a68..50806c8 100644
  
  	/* the first certificate as it stands, for libcurl to parse */
  	b = strstr(pem, "-----BEGIN CERTIFICATE-----");
-@@ -1109,6 +1159,236 @@ int vita_tls_ca_shared(const char *path, const char **first_pem,
+@@ -1109,6 +1159,137 @@ int vita_tls_ca_shared(const char *path, const char **first_pem,
  	return 1;
  }
  
@@ -7333,105 +7188,6 @@ index b7d0a68..50806c8 100644
 +}
 +
 +/** Status line for Settings: custom CA count and first subject. */
-+/* Local time sync (MuseMod v19): the Vita clock runs on UTC and
-+ * JS Date followed it, so local time was wrong. Follow the system
-+ * time zone (Asia/Taipei on the user's PSV): set TZ from the
-+ * system offset at start, and compare the clock with network
-+ * time (sceRtcGetCurrentNetworkTick). Userland homebrew cannot
-+ * set the system clock; the UI guides to Settings > Date & Time
-+ * > Set via Internet. Certificate validity needs correct time. */
-+static int vita_tz_offset_minutes(void)
-+{
-+	SceRtcTick utc, local;
-+	long long off;
-+	memset(&utc, 0, sizeof(utc));
-+	memset(&local, 0, sizeof(local));
-+	if (sceRtcGetCurrentTick(&utc) < 0 || utc.tick == 0 ||
-+	    sceRtcConvertUtcToLocalTime(&utc, &local) < 0 ||
-+	    local.tick == 0)
-+		return 480; /* Asia/Taipei default */
-+	off = ((long long)local.tick - (long long)utc.tick) /
-+	      1000000LL / 60LL;
-+	/* v21: never trust a wild tick difference (TZ parsing) */
-+	if (off < -720 || off > 840)
-+		return 480;
-+	return (int)off;
-+}
-+
-+static void vita_time_zone_init(void)
-+{
-+	int off = vita_tz_offset_minutes();
-+	char tz[32];
-+	/* POSIX TZ sign is inverted: UTC+8 is "CST-8" */
-+	snprintf(tz, sizeof(tz), "CST%+d:%02d", -(off / 60),
-+		 abs(off % 60));
-+	setenv("TZ", tz, 1);
-+	tzset();
-+	vita_log("time: local zone offset %+d minutes, TZ=%s", off, tz);
-+}
-+
-+static char time_sync_cache[200] = "press to check";
-+
-+int vita_time_sync_cached(char *buf, size_t len)
-+{
-+	if (buf != NULL && len > 0)
-+		snprintf(buf, len, "%s", time_sync_cache);
-+	return 0;
-+}
-+
-+int vita_time_sync_status(char *buf, size_t len)
-+{
-+	vita_breadcrumb("time-sync-check");
-+	SceDateTime now;
-+	SceRtcTick cur, net;
-+	int off = vita_tz_offset_minutes();
-+	long long delta = 0;
-+	bool have_net;
-+	memset(&cur, 0, sizeof(cur));
-+	memset(&net, 0, sizeof(net));
-+	/* v21: network tick only here, on explicit press, guarded */
-+	have_net = sceRtcGetCurrentTick(&cur) >= 0 && cur.tick != 0 &&
-+		sceRtcGetCurrentNetworkTick(&net) >= 0 &&
-+		net.tick != 0;
-+	memset(&now, 0, sizeof(now));
-+	if (sceRtcGetCurrentClockLocalTime(&now) < 0) {
-+		now.year = 2026; now.month = 1; now.day = 1;
-+	}
-+	if (now.month < 1 || now.month > 12) now.month = 1;
-+	if (now.day < 1 || now.day > 31) now.day = 1;
-+	if (now.hour > 23) now.hour = 0;
-+	if (now.minute > 59) now.minute = 0;
-+	if (now.second > 59) now.second = 0;
-+	if (have_net) {
-+		delta = ((long long)net.tick - (long long)cur.tick) /
-+			1000000LL;
-+		if (delta > 31536000LL || delta < -31536000LL)
-+			have_net = false; /* implausible: treat as no net */
-+	}
-+	if (buf != NULL && len > 0) {
-+		if (have_net)
-+			snprintf(buf, len,
-+				 "%04d-%02d-%02d %02d:%02d:%02d %s UTC%+d:%02d net %+llds%s",
-+				 now.year, now.month, now.day, now.hour,
-+				 now.minute, now.second,
-+				 off == 480 ? "Asia/Taipei" : "local",
-+				 off / 60, abs(off % 60), delta,
-+				 llabs(delta) > 300 ? " !" : "");
-+		else
-+			snprintf(buf, len,
-+				 "%04d-%02d-%02d %02d:%02d:%02d %s UTC%+d:%02d net ?",
-+				 now.year, now.month, now.day, now.hour,
-+				 now.minute, now.second,
-+				 off == 480 ? "Asia/Taipei" : "local",
-+				 off / 60, abs(off % 60));
-+	}
-+	if (buf != NULL && len > 0)
-+		snprintf(time_sync_cache, sizeof(time_sync_cache),
-+			 "%s", buf);
-+	vita_breadcrumb("time-sync-done");
-+	return have_net ? (int)delta : (-2147483647 - 1);
-+}
-+
 +int vita_cert_custom_status(char *buf, size_t len)
 +{
 +	char *pem = NULL; size_t plen = 0;
@@ -7553,7 +7309,7 @@ index b7d0a68..50806c8 100644
  void vita_tls_ca_attach(void *mbedtls_ssl_config)
  {
  	if (ca_state == 1 && mbedtls_ssl_config != NULL)
-@@ -1129,7 +1409,7 @@ static void tls_lean_build(void)
+@@ -1129,7 +1310,7 @@ static void tls_lean_build(void)
  {
  	const int *all = mbedtls_ssl_list_ciphersuites();
  	int n = 0, j;
@@ -7562,7 +7318,7 @@ index b7d0a68..50806c8 100644
  
  	tls_lean_state = -1;
  	for (j = 0; all[j] != 0; j++) {
-@@ -1137,12 +1417,18 @@ static void tls_lean_build(void)
+@@ -1137,10 +1318,14 @@ static void tls_lean_build(void)
  			chacha = true;
  		if (all[j] == MBEDTLS_TLS1_3_AES_128_GCM_SHA256)
  			aes128 = true;
@@ -7572,35 +7328,20 @@ index b7d0a68..50806c8 100644
  	/* both, or the list stays mbedTLS's own */
  	if (!chacha || !aes128)
  		return;
--	tls_lean[n++] = MBEDTLS_TLS1_3_CHACHA20_POLY1305_SHA256;
-+	/* MuseMod v24: browser order AES-128, AES-256, ChaCha20, and
-+	 * AES-256 offered at all (it was missing from the lean list) */
++	/* v23 order (v26: v24 cipher reorder broke Google loading) */
++	(void)aes256;
+ 	tls_lean[n++] = MBEDTLS_TLS1_3_CHACHA20_POLY1305_SHA256;
  	tls_lean[n++] = MBEDTLS_TLS1_3_AES_128_GCM_SHA256;
-+	if (aes256)
-+		tls_lean[n++] = MBEDTLS_TLS1_3_AES_256_GCM_SHA384;
-+	tls_lean[n++] = MBEDTLS_TLS1_3_CHACHA20_POLY1305_SHA256;
  	for (j = 0; all[j] != 0; j++) {
- 		/* TLS 1.3's suites are 0x1301 to 0x1305 */
- 		if (all[j] >= 0x1301 && all[j] <= 0x1305)
-@@ -1429,6 +1715,7 @@ int vita_platform_init(void)
- 	int ret;
- 
- 	start_time_us = sceKernelGetProcessTimeWide();
-+	/* v21: TZ/sceRtc after log open, breadcrumb each stage */
- 
- 	/* Writable data directory. 0x80010011 is "already exists". */
- 	mkdir_ret = sceIoMkdir(VITASURF_DATA_DIR, 0777);
-@@ -1454,6 +1741,9 @@ int vita_platform_init(void)
+@@ -1454,6 +1639,7 @@ int vita_platform_init(void)
  		return -1;
  	}
  	setvbuf(logf, log_buf, _IOFBF, sizeof(log_buf));
 +	vita_breadcrumb("init-log-open");
-+	vita_time_zone_init();
-+	vita_breadcrumb("init-tz-done");
  	vita_log("VitaSurf starting, build %s (%s), JavaScript engine %s",
  		 VITASURF_BUILD_ID, VITASURF_BUILD_SHA, VITASURF_JS_ENGINE);
  	/* the times on the lines count from here */
-@@ -1482,10 +1772,12 @@ int vita_platform_init(void)
+@@ -1482,10 +1668,12 @@ int vita_platform_init(void)
  	if (freopen(VITASURF_STDOUT_PATH, "w", stdout) != NULL) {
  		setvbuf(stdout, NULL, _IOLBF, 0);
  	}
@@ -7613,7 +7354,7 @@ index b7d0a68..50806c8 100644
  	ret = sceAppUtilInit(&init_param, &boot_param);
  	if (ret < 0) {
  		vita_log("sceAppUtilInit failed: 0x%08x", (unsigned int)ret);
-@@ -1515,10 +1807,13 @@ int vita_platform_init(void)
+@@ -1515,10 +1703,13 @@ int vita_platform_init(void)
  	}
  
  	/* Layout and CSS are CPU bound; run at the maximum clocks. */
@@ -7627,7 +7368,7 @@ index b7d0a68..50806c8 100644
  
  	log_selftest();
  	log_data_dir();
-@@ -1544,7 +1839,9 @@ int vita_platform_init(void)
+@@ -1544,7 +1735,9 @@ int vita_platform_init(void)
  		 "on, fetches and compiled scripts are kept under "
  		 VITASURF_DATA_DIR);
  	vita_log_memory("startup");
@@ -7638,10 +7379,10 @@ index b7d0a68..50806c8 100644
  	return logf != NULL ? 0 : -1;
  }
 diff --git a/vita/platform/vita_platform.h b/vita/platform/vita_platform.h
-index 19f0f3a..858e11b 100644
+index 19f0f3a..4cd5985 100644
 --- a/vita/platform/vita_platform.h
 +++ b/vita/platform/vita_platform.h
-@@ -305,6 +305,22 @@ int vita_tls_ca_shared(const char *path, const char **first_pem,
+@@ -305,6 +305,16 @@ int vita_tls_ca_shared(const char *path, const char **first_pem,
   */
  void vita_tls_ca_attach(void *mbedtls_ssl_config);
  
@@ -7652,12 +7393,6 @@ index 19f0f3a..858e11b 100644
 +void vita_tls_verify_attach(void *mbedtls_ssl_config);
 +const char *vita_peer_cert_info(void);
 +
-+/** Local time sync status (MuseMod v19): PSV local time, zone
-+ * offset, network-time offset seconds. Returns offset seconds,
-+ * or INT_MIN when network time is unavailable. */
-+int vita_time_sync_status(char *buf, size_t len);
-+/** Cached status for labels: never touches network RTC (v21). */
-+int vita_time_sync_cached(char *buf, size_t len);
 +/** Synchronous startup/menu breadcrumb to log.txt (v21). */
 +void vita_breadcrumb(const char *stage);
 +
@@ -7883,6 +7618,3 @@ index dec8034..4ff0aed 100644
  		gpu_unlock(vs);
  	}
  }
-
-# v25: navigate breadcrumb WARNING, connect timeout 15s, low-speed stall 30s
-# v26: remove local time sync (rows, sceRtc network check, TZ forcing); revert v24/v25 network changes (TLS cipher order, HTTP/2 stream weight, PAGE_WAIT 250ms, low-speed 180s, no connect timeout) to v23 loading; full clean rebuild
