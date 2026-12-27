@@ -1,3 +1,34 @@
+# VitaSurf MuseMod v9
+
+Asset: `VitaSurf-MuseMod-v9.vpk`
+Size: 22001640 bytes (21.0 MiB)
+SHA-256: 0038be925e15e4819db2fb7ad49cd18e0fcd362705c6b7b6bbc47ed80763aa63
+
+## 繁體中文
+- **修點視窗卡片畫面沒有切換**：v8 在真機點另一張卡片畫面還是舊視窗。v9 改切換順序（先把點的視窗帶到前面、再關視窗畫面、關後再帶一次），並在點按結束後與 250ms 後各再確認一次切換，避免同一個 tick 有東西把舊視窗拉回來；同時把輸入焦點與網址列換到點的視窗，整頁重畫。
+- 診斷 log：點卡片、切換前後目前視窗、延遲確認都寫入 log（工具 > Log 可看 `windows: tap/activate/before-close/after-close/deferred/later` 與 `window front:`）。若 v9 還沒切換，請拍工具 > Log 畫面。
+- 視窗獨立畫面（不跑到選單）、名稱 VitaSurf MuseMod、v4 Google 驗證正常、v5 語言切換、選單多語言、Bing 搜尋維持。Title ID `VSRF00001`，覆蓋 v8 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v9 尚未在真實 PSV 實測；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- **修点窗口卡片画面没有切换**：v8 在真机点另一张卡片画面还是旧窗口。v9 改切换顺序（先把点的窗口带到前面、再关窗口画面、关后再带一次），并在点按结束后与 250ms 后各再确认一次切换，避免同一个 tick 有东西把旧窗口拉回来；同时把输入焦点与地址栏换到点的窗口，整页重画。
+- 诊断 log：点卡片、切换前后当前窗口、延迟确认都写入 log（工具 > Log 可看 `windows: tap/activate/before-close/after-close/deferred/later` 与 `window front:`）。若 v9 还没切换，请拍工具 > Log 画面。
+- 窗口独立画面（不跑到菜单）、名称 VitaSurf MuseMod、v4 Google 验证正常、v5 语言切换、菜单多语言、Bing 搜索维持。Title ID `VSRF00001`，覆盖 v8 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v9 尚未在真实 PSV 实测；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- **Fix tapping a window card not switching the screen**: on hardware v8 still showed the old window after tapping another card. v9 fronts the tapped window before closing the windows screen, fronts it again after closing, and re-asserts the switch from the scheduler (immediately after the tap and again 250 ms later) so nothing in the same tick can put the old window back; input focus and the address bar move to the tapped window and the whole screen repaints.
+- Diagnostic log: card taps, current window before/after, and the deferred re-asserts are logged (Tools > Log: `windows: tap/activate/before-close/after-close/deferred/later` and `window front:`). If v9 still does not switch, photograph Tools > Log.
+- Separate windows screen (not in the menu), VitaSurf MuseMod name, v4 Google verification normal, v5 language switching, multilingual menus and Bing search unchanged. Title ID `VSRF00001`, installs over v8 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v9 not yet tested on a real PSV. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v8
 
 Asset: `VitaSurf-MuseMod-v8.vpk`
