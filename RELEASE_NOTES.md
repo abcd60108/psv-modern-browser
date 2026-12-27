@@ -1,3 +1,34 @@
+# VitaSurf MuseMod v17
+
+Asset: `VitaSurf-MuseMod-v17.vpk`
+Size: 22031866 bytes (21.0 MiB)
+SHA-256: 61ddb908785635b0687fd3033a0367b16ec5125a4e04c0db341dc5105040a6f6
+
+## 繁體中文
+- **Google 登入**：設定「瀏覽器身分」可切換 VitaSurf MuseMod／Chrome Android／Firefox Android，請求與 navigator.userAgent 一致、保存。實測證據：誠實身分 Google 給 WebLiteSignIn，Chrome/Firefox 給完整 GlifWebSignIn。登入先選 Firefox Android 再重新載入；Chrome 身分補 navigator.userAgentData。Google 仍可能因 JS/TLS 指紋拒絕，不保證登入成功。
+- **憑證加入**：設定 > 網路「加入憑證」：CA 檔放 ux0:ca.pem（.crt/.der 可）按加入，驗證可解析後保存到 ux0:data/VitaSurf/custom-ca.pem，重開瀏覽器後與內建 CA 一起信任；「清除自訂憑證」移除。工具「憑證」顯示自訂 CA 狀態，點開記錄看網站憑證主體／發行者／有效期。
+- 版本顯示 **17.00**，首頁標記 v17。無橫幅、圈圈會動、無 X、驗證碼、多語言、Bing、視窗、卡修復維持。Title ID `VSRF00001`，覆蓋 v16 保留資料。
+- 安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：v17 尚未在真實 PSV 實測，Google 登入未保證；全部網站不能保證，DRM 不播，Alpha。
+
+## 简体中文
+- **Google 登录**：设置「浏览器身份」可切换 VitaSurf MuseMod／Chrome Android／Firefox Android，请求与 navigator.userAgent 一致、保存。实测证据：诚实身份 Google 给 WebLiteSignIn，Chrome/Firefox 给完整 GlifWebSignIn。登录先选 Firefox Android 再重新加载；Chrome 身份补 navigator.userAgentData。Google 仍可能因 JS/TLS 指纹拒绝，不保证登录成功。
+- **证书加入**：设置 > 网络「加入证书」：CA 文件放 ux0:ca.pem（.crt/.der 可）按加入，验证可解析后保存到 ux0:data/VitaSurf/custom-ca.pem，重开浏览器后与内置 CA 一起信任；「清除自定义证书」移除。工具「证书」显示自定义 CA 状态，点开日志看网站证书主体／发行者／有效期。
+- 版本显示 **17.00**，首页标记 v17。无横幅、圈圈会动、无 X、验证码、多语言、Bing、窗口、卡修复维持。Title ID `VSRF00001`，覆盖 v16 保留数据。
+- 安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：v17 尚未在真实 PSV 实测，Google 登录未保证；全部网站不能保证，DRM 不播，Alpha。
+
+## English
+- **Google sign-in**: Settings "Browser identity" cycles VitaSurf MuseMod / Chrome Android / Firefox Android, applied to requests and navigator.userAgent together and persisted. Evidence: Google serves WebLiteSignIn to the honest identity and the full GlifWebSignIn flow to Chrome/Firefox. For sign-in choose Firefox Android, then reload; the Chrome identity now also provides navigator.userAgentData. Google may still refuse based on JS/TLS fingerprinting; login success is not guaranteed.
+- **Certificates**: Settings > Network "Import certificate": put a CA file at ux0:ca.pem (.crt/.der also work), press to import; it is validated, saved to ux0:data/VitaSurf/custom-ca.pem, and trusted with the built-in CAs after restarting the browser. "Clear custom certificate" removes it. Tools "Certificate" shows custom CA status; tapping opens the log with the site certificate subject/issuer/validity.
+- Version shows **17.00**, home pages marked v17. No banner, animated spinner, no X, captcha, multilingual UI, Bing, windows and lag fix unchanged. Title ID `VSRF00001`, installs over v16 keeping data.
+- Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
+- Limits: v17 not yet tested on a real PSV; Google login not guaranteed. Not all websites guaranteed; DRM does not play; alpha.
+
+Upstream VitaSurf/NetSurf, GPL-2.0: https://github.com/Breezyslasher/VitaSurf
+
+---
+
 # VitaSurf MuseMod v16
 
 Asset: `VitaSurf-MuseMod-v16.vpk`
