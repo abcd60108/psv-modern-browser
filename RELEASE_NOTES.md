@@ -1,3 +1,27 @@
+# VitaSurf MuseMod v25
+
+Asset: `VitaSurf-MuseMod-v25.vpk`
+Size: 22035775 bytes (21.0 MiB)
+SHA-256: 2296dd2cac64666454a3d963ca6c57295fc0a63781a8c1c2812c57fc53502e53
+
+## 繁體中文
+- 修復 Google 登入深入（PSV 身分）：`navigator.languages` 原本帶 `;q=0.9` 無效值、Accept-Language 重複權重，全部修正；補齊登入頁會探測的 navigator API（permissions／storage／clipboard／vibrate／share／getGamepads，照裝置誠實回答）。不動 v23 載入（TLS、HTTP/2、timer、逾時都不改）。
+- 工具選單「登入 Wi-Fi」拿掉。
+- 版本 **25.00**，首頁 v25，Title ID `VSRF00001` 覆蓋 v24。安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：尚未在真實 PSV 實測；Google 登入未保證；全部網站不能保證，DRM 不播，Alpha。
+## 简体中文
+- 修复 Google 登录深入（PSV 身份）：`navigator.languages` 原本带 `;q=0.9` 无效值、Accept-Language 重复权重，全部修正；补齐登录页会探测的 navigator API（permissions／storage／clipboard／vibrate／share／getGamepads，照装置诚实回答）。不动 v23 载入（TLS、HTTP/2、timer、超时都不改）。
+- 工具菜单「登录 Wi-Fi」拿掉。
+- 版本 **25.00**，首页 v25，Title ID `VSRF00001` 覆盖 v24。安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：尚未真机实测；Google 登录未保证；全部网站不能保证，DRM 不播，Alpha。
+## English
+- Deeper Google sign-in fix (PSV identity): `navigator.languages` carried invalid `;q=0.9` values and Accept-Language duplicated weights; both fixed. Navigator APIs sign-in pages probe (permissions, storage, clipboard, vibrate, share, getGamepads) now answer honestly for this device. v23 loading untouched (no TLS, HTTP/2, timer or timeout changes).
+- Tools menu "Sign in to Wi-Fi" row removed.
+- Version **25.00**, home v25, Title ID `VSRF00001`, installs over v24. Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:.
+- Limits: not yet tested on real PSV; Google sign-in not guaranteed; not all sites guaranteed, DRM does not play, Alpha.
+
+---
+
 # VitaSurf MuseMod v24
 
 Asset: `VitaSurf-MuseMod-v24.vpk`
@@ -48,7 +72,7 @@ SHA-256: 43e245aaa798b41bcc0d1d1dd7d38b630f87433d63a556576d2d212e47a0aeb1
 ## English
 - **Deeper Google sign-in fix in PSV mobile identity (no switching)**: switching desktop/identity did not help login, so PSV itself is fixed. Honest hardware values: `hardwareConcurrency=4`, `deviceMemory=0.5`, `maxTouchPoints=2`. Sign-in JS errors are logged with a `google-signin:` prefix; 60s script budget kept.
 - **Switch fix**: desktop/mobile switching during Processing previously had its reload refused and looked broken; v23 stops then reloads so layout/UA change.
-- Full rebuild, no stale objects. Version **23.00**, home v23. Title ID `VSRF00001`, installs over v22. v19/v20/v21 crash, do not install.
+- Full rebuild, no stale objects. Version **23.00**, home v23. Title ID `VSRF00001`, installs over v22.
 - Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:, install.
 - Limits: v23 not yet tested on a real PSV; Google may still reject sign-in by fingerprint, not guaranteed; not all websites guaranteed; DRM does not play; alpha.
 
