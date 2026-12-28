@@ -1,3 +1,24 @@
+# VitaSurf MuseMod v26
+
+Asset: `VitaSurf-MuseMod-v26.vpk`
+Size: 22032162 bytes (21.0 MiB)
+SHA-256: 6faae8b2a30c937d2192b6d86558797b62716627f23dd292d7930a71c3595b0b
+
+## 繁體中文
+- Google 登入＋二次驗證（PSV 身分）：驗證碼欄位（autocomplete one-time-code）用數字鍵盤、標題「輸入驗證碼」；二次驗證挑戰頁腳本預算跟登入頁一樣 60 秒（accounts.google.com／accounts.youtube.com），手機提示／簡訊／驗證器代碼流程不被腳本上限切斷。不繞過二次驗證；通行金鑰不在此裝置，Google 會走其他驗證方式。不動 v23 載入。
+- 版本 **26.00**，首頁 v26，Title ID `VSRF00001` 覆蓋 v25。安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：尚未在真實 PSV 實測；Google 登入未保證；全部網站不能保證，DRM 不播，Alpha。
+## 简体中文
+- Google 登录＋二次验证（PSV 身份）：验证码栏位（autocomplete one-time-code）用数字键盘、标题「输入验证码」；二次验证挑战页脚本预算跟登录页一样 60 秒，手机提示／短信／验证器代码流程不被脚本上限切断。不绕过二次验证；通行密钥不在此装置，Google 会走其他验证方式。不动 v23 载入。
+- 版本 **26.00**，首页 v26，Title ID `VSRF00001` 覆盖 v25。安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：尚未真机实测；Google 登录未保证；全部网站不能保证，DRM 不播，Alpha。
+## English
+- Google sign-in + 2-step verification (PSV identity): one-time-code fields get the digits keyboard with a verification-code title; 2FA challenge pages get the same 60s script budget as sign-in (accounts.google.com / accounts.youtube.com) so prompt/SMS/authenticator flows are not cut off. No 2FA bypass; no passkey on this device, Google falls back to other methods. v23 loading untouched.
+- Version **26.00**, home v26, Title ID `VSRF00001`, installs over v25. Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:.
+- Limits: not yet tested on real PSV; Google sign-in not guaranteed; not all sites guaranteed, DRM does not play, Alpha.
+
+---
+
 # VitaSurf MuseMod v25
 
 Asset: `VitaSurf-MuseMod-v25.vpk`
