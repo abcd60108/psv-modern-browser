@@ -1,3 +1,24 @@
+# VitaSurf MuseMod v27
+
+Asset: `VitaSurf-MuseMod-v27.vpk`
+Size: 22032419 bytes (21.0 MiB)
+SHA-256: c70723c30d6b7ff4018291cad47684cce36cafe23820d392fdd94f016c3febf3
+
+## 繁體中文
+- Google 登入（PSV 身分）：JS Date/Intl 時區改跟 PSV 系統時鐘設定一致（原本 libc 預設 UTC，頁面看到 UTC、裝置與 IP 是 UTC+8，指紋不一致，Google 支援頁判 JS/瀏覽器不支援）。啟動時由本地與 UTC 時鐘差推算時區，無介面、無網路時間同步。不動 v23 載入。
+- 版本 **27.00**，首頁 v27，Title ID `VSRF00001` 覆蓋 v26。安裝：HENkaku/Ensō + VitaShell，開 Enable Unsafe Homebrew，.vpk 放 ux0: 安裝。
+- 限制：尚未在真實 PSV 實測；Google 登入未保證；全部網站不能保證，DRM 不播，Alpha。
+## 简体中文
+- Google 登录（PSV 身份）：JS Date/Intl 时区改跟 PSV 系统时钟设置一致（原本 libc 默认 UTC，页面看到 UTC、装置与 IP 是 UTC+8，指纹不一致）。启动时由本地与 UTC 时钟差推算时区，无界面、无网络时间同步。不动 v23 载入。
+- 版本 **27.00**，首页 v27，Title ID `VSRF00001` 覆盖 v26。安装：HENkaku/Ensō + VitaShell，开 Enable Unsafe Homebrew，.vpk 放 ux0: 安装。
+- 限制：尚未真机实测；Google 登录未保证；全部网站不能保证，DRM 不播，Alpha。
+## English
+- Google sign-in (PSV identity): JS Date/Intl timezone now matches the PSV system clock setting (libc defaulted to UTC, so pages saw UTC while device/IP are UTC+8, a fingerprint mismatch behind Google's unsupported-browser page). Offset derived at startup from local vs UTC clock; no UI, no network time sync. v23 loading untouched.
+- Version **27.00**, home v27, Title ID `VSRF00001`, installs over v26. Install: HENkaku/Ensō + VitaShell, Enable Unsafe Homebrew, copy .vpk to ux0:.
+- Limits: not yet tested on real PSV; Google sign-in not guaranteed; not all sites guaranteed, DRM does not play, Alpha.
+
+---
+
 # VitaSurf MuseMod v26
 
 Asset: `VitaSurf-MuseMod-v26.vpk`
